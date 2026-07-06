@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mühle – Spielesammlung</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚪</text></svg>">
+<link rel="stylesheet" href="../css/common.css">
+<script src="../js/common.js"></script>
+<style>
+#brett{width:min(94vw, 540px);margin:0 auto;display:block}
+#brett .grid-line{stroke:var(--muted);stroke-width:4;stroke-linecap:round}
+#brett .pt{fill:var(--surface2);stroke:var(--border);stroke-width:2;cursor:pointer}
+#brett .pt:hover{fill:var(--accent-soft)}
+#brett .s1{fill:#2c2c30;stroke:#0f0f10;stroke-width:2.5;cursor:pointer}
+#brett .s2{fill:#f0ede5;stroke:#8f8a7d;stroke-width:2.5;cursor:pointer}
+#brett .sel{stroke:var(--accent);stroke-width:6}
+#brett .tgt{fill:var(--accent-soft);stroke:var(--accent);stroke-width:3}
+#brett .rm{stroke:var(--danger);stroke-width:6;animation:pulse 1s infinite}
+@keyframes pulse{50%{stroke-opacity:.35}}
+#status{font-size:1.15rem;font-weight:700;min-height:1.5em;text-align:center}
+.stone-ico{display:inline-block;width:.85em;height:.85em;border-radius:50%;vertical-align:-.08em;margin-right:.3em;border:2px solid #666}
+.stone-ico.i1{background:#2c2c30}.stone-ico.i2{background:#f0ede5}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="icon-btn" href="../index.html" title="Zur Übersicht">🏠</a>
+  <h1><span>⚪</span> Mühle</h1>
+  <div class="actions">
+    <button class="icon-btn" id="btn-undo" title="Zug zurücknehmen">↩️</button>
+    <button class="icon-btn" id="btn-new" title="Neues Spiel">🔄</button>
+    <button class="icon-btn" id="btn-settings" title="Einstellungen">⚙️</button>
+    <button class="icon-btn" id="btn-theme" title="Hell/Dunkel">🌙</button>
+    <button class="icon-btn" id="btn-fs" title="Vollbild">⛶</button>
+  </div>
+</header>
+
+<main class="page center">
+  <div class="hud">
+    <div class="stat" id="st1"><b id="h-s1">9</b><span id="h-n1">⚫ Du</span></div>
+    <div class="stat" id="st2"><b id="h-s2">9</b><span id="h-n2">⚪ Computer</span></div>
+  </div>
+  <div id="status"></div>
+  <svg id="brett" viewBox="0 0 700 700"></svg>
+  <details class="rules">
+    <summary>📖 Spielregeln</summary>
+    <p><b>1. Setzen:</b> Beide setzen abwechselnd je 9 Steine auf freie Punkte.<br>
+    <b>2. Ziehen:</b> Danach werden Steine entlang der Linien auf freie Nachbarpunkte gezogen.<br>
+    <b>3. Mühle:</b> Drei eigene Steine in einer Linie bilden eine Mühle – du darfst einen
+    gegnerischen Stein entfernen (Steine in einer Mühle sind geschützt, solange es
+    andere gibt).<br>
+    <b>4. Springen:</b> Wer nur noch 3 Steine hat, darf auf beliebige freie Punkte springen.</p>
+    <p>Verloren hat, wer weniger als 3 Steine übrig hat oder am Zug ist und nicht mehr
+    ziehen kann. Tipp: Eine „Zwickmühle" – zwei Mühlen, die sich abwechselnd öffnen und
+    schließen – entscheidet fast jedes Spiel.</p>
+  </details>
+</main>
+
+<div class="overlay" id="ov-settings" data-dismiss>
+  <div class="panel">
+    <h2>Einstellungen</h2>
+    <div class="field"><label>Modus</label>
+      <div class="seg" id="s-mode">
+        <button data-value="cpu" class="active">Gegen Computer</button>
+        <button data-value="2p">2 Spieler</button>
+      </div>
+    </div>
+    <div class="field" id="f-level"><label>Computer-Stärke</label>
+      <div class="seg" id="s-level">
+        <button data-value="1">Leicht</button>
+        <button data-value="2" class="active">Mittel</button>
+        <button data-value="3">Schwer</button>
+      </div>
+    </div>
+    <div class="field" id="f-color"><label>Deine Farbe</label>
+      <div class="seg" id="s-color">
+        <button data-value="1" class="active">⚫ Schwarz (beginnt)</button>
+        <button data-value="2">⚪ Weiß</button>
+      </div>
+    </div>
+    <div class="panel-buttons">
+      <button class="btn" onclick="SG.close('ov-settings')">Schließen</button>
+      <button class="btn primary" id="btn-apply">Neu starten</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="ov-result">
+  <div class="panel result">
+    <div class="big" id="r-title"></div>
+    <p id="r-text"></p>
+    <div class="panel-buttons" style="justify-content:center">
+      <button class="btn" onclick="SG.close('ov-result')">Ansehen</button>
+      <button class="btn primary" onclick="SG.close('ov-result');newGame()">Nochmal</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+var ADJ = [
+  [1,9],[0,2,4],[1,14],
+  [4,10],[1,3,5,7],[4,13],
+  [7,11],[4,6,8],[7,12],
+  [0,10,21],[3,9,11,18],[6,10,15],
+  [8,13,17],[5,12,14,20],[2,13,23],
+  [11,16],[15,17,19],[12,16],
+  [10,19],[16,18,20,22],[13,19],
+  [9,22],[19,21,23],[14,22]
+];
+var MILLS = [
+  [0,1,2],[3,4,5],[6,7,8],[9,10,11],[12,13,14],[15,16,17],[18,19,20],[21,22,23],
+  [0,9,21],[3,10,18],[6,11,15],[1,4,7],[16,19,22],[8,12,17],[5,13,20],[2,14,23]
+];
+var COORDS = [
+  [0,0],[3,0],[6,0],[1,1],[3,1],[5,1],[2,2],[3,2],[4,2],
+  [0,3],[1,3],[2,3],[4,3],[5,3],[6,3],
+  [2,4],[3,4],[4,4],[1,5],[3,5],[5,5],[0,6],[3,6],[6,6]
+];
+var cfg = SG.load("mu-cfg", {mode:"cpu", level:2, color:1});
+var board, toPlace, current, removalPending, selected, over, undoStack;
+var svg = document.getElementById("brett");
+
+function newGame(){
+  board = new Array(24).fill(0);
+  toPlace = [9, 9];
+  current = 1; removalPending = false; selected = -1; over = false;
+  undoStack = [];
+  render();
+  maybeCpu();
+}
+
+/* ---- Regeln ---- */
+function countStones(b, p){
+  var s = 0;
+  for (var i = 0; i < 24; i++) if (b[i] === p) s++;
+  return s;
+}
+function inMill(b, i){
+  var p = b[i];
+  if (!p) return false;
+  return MILLS.some(function(m){
+    return m.indexOf(i) >= 0 && b[m[0]] === p && b[m[1]] === p && b[m[2]] === p;
+  });
+}
+function removableStones(b, p){
+  var all = [], free = [];
+  for (var i = 0; i < 24; i++){
+    if (b[i] !== p) continue;
+    all.push(i);
+    if (!inMill(b, i)) free.push(i);
+  }
+  return free.length ? free : all;
+}
+function isFlying(b, p, tp){ return tp[p-1] === 0 && countStones(b, p) === 3; }
+
+function moveTargets(b, i, p, tp){
+  if (isFlying(b, p, tp)){
+    var out = [];
+    for (var j = 0; j < 24; j++) if (!b[j]) out.push(j);
+    return out;
+  }
+  return ADJ[i].filter(function(j){ return !b[j]; });
+}
+
+function genActions(st, p){
+  var acts = [], base = [], i, j;
+  if (st.toPlace[p-1] > 0){
+    for (i = 0; i < 24; i++) if (!st.board[i]) base.push({from:-1, to:i});
+  } else {
+    for (i = 0; i < 24; i++){
+      if (st.board[i] !== p) continue;
+      var tg = moveTargets(st.board, i, p, st.toPlace);
+      for (j = 0; j < tg.length; j++) base.push({from:i, to:tg[j]});
+    }
+  }
+  base.forEach(function(a){
+    if (a.from >= 0) st.board[a.from] = 0;
+    st.board[a.to] = p;
+    var mill = inMill(st.board, a.to);
+    if (mill){
+      removableStones(st.board, 3 - p).forEach(function(r){
+        acts.push({from:a.from, to:a.to, remove:r});
+      });
+    } else {
+      acts.push({from:a.from, to:a.to, remove:-1});
+    }
+    st.board[a.to] = 0;
+    if (a.from >= 0) st.board[a.from] = p;
+  });
+  return acts;
+}
+
+function applyAction(st, p, a){
+  var b = st.board.slice(), tp = st.toPlace.slice();
+  if (a.from < 0) tp[p-1]--;
+  else b[a.from] = 0;
+  b[a.to] = p;
+  if (a.remove >= 0) b[a.remove] = 0;
+  return {board:b, toPlace:tp};
+}
+
+function hasLost(st, p){
+  if (st.toPlace[p-1] === 0 && countStones(st.board, p) < 3) return true;
+  return genActions(st, p).length === 0;
+}
+
+/* ---- KI ---- */
+function countMills(b, p){
+  var s = 0;
+  MILLS.forEach(function(m){
+    if (b[m[0]] === p && b[m[1]] === p && b[m[2]] === p) s++;
+  });
+  return s;
+}
+function almostMills(b, p){
+  var s = 0;
+  MILLS.forEach(function(m){
+    var own = 0, empty = 0;
+    m.forEach(function(i){
+      if (b[i] === p) own++;
+      else if (!b[i]) empty++;
+    });
+    if (own === 2 && empty === 1) s++;
+  });
+  return s;
+}
+function mobility(st, p){
+  if (st.toPlace[p-1] > 0) return 0;
+  var s = 0;
+  for (var i = 0; i < 24; i++){
+    if (st.board[i] !== p) continue;
+    s += ADJ[i].filter(function(j){ return !st.board[j]; }).length;
+  }
+  return s;
+}
+function evalState(st, me){
+  var op = 3 - me;
+  var material = (countStones(st.board, me) + st.toPlace[me-1]) -
+                 (countStones(st.board, op) + st.toPlace[op-1]);
+  return material * 26 +
+    (countMills(st.board, me) - countMills(st.board, op)) * 12 +
+    (almostMills(st.board, me) - almostMills(st.board, op)) * 6 +
+    (mobility(st, me) - mobility(st, op)) * 2;
+}
+
+function minimax(st, p, me, depth, alpha, beta){
+  if (st.toPlace[p-1] === 0 && countStones(st.board, p) < 3)
+    return p === me ? -100000 - depth : 100000 + depth;
+  var acts = genActions(st, p);
+  if (!acts.length) return p === me ? -100000 - depth : 100000 + depth;
+  if (depth === 0) return evalState(st, me);
+  /* Entfernende Züge zuerst – bessere Beschneidung */
+  acts.sort(function(a, b){ return (b.remove >= 0) - (a.remove >= 0); });
+  var best = p === me ? -Infinity : Infinity;
+  for (var i = 0; i < acts.length; i++){
+    var v = minimax(applyAction(st, p, acts[i]), 3 - p, me, depth - 1, alpha, beta);
+    if (p === me){
+      if (v > best) best = v;
+      if (v > alpha) alpha = v;
+    } else {
+      if (v < best) best = v;
+      if (v < beta) beta = v;
+    }
+    if (alpha >= beta) break;
+  }
+  return best;
+}
+
+function cpuColor(){ return 3 - cfg.color; }
+
+function maybeCpu(){
+  if (over || cfg.mode !== "cpu" || current !== cpuColor() || removalPending) return;
+  setStatus("Computer denkt …");
+  setTimeout(function(){
+    if (over || cfg.mode !== "cpu" || current !== cpuColor() || removalPending) return;
+    var me = current;
+    var st = {board:board, toPlace:toPlace};
+    var acts = genActions(st, me);
+    if (!acts.length){ endTurnChecks(); return; }
+    var choice;
+    if (cfg.level === 1 && Math.random() < 0.4){
+      choice = acts[Math.floor(Math.random() * acts.length)];
+    } else {
+      var depth = cfg.level === 1 ? 1 : cfg.level === 2 ? 2 : 3;
+      if (toPlace[me-1] > 0 && depth > 2) depth = 2; /* Setzphase: Verzweigung begrenzen */
+      var best = -Infinity, bestActs = [];
+      acts.forEach(function(a){
+        var v = minimax(applyAction(st, me, a), 3 - me, me, depth - 1, -Infinity, Infinity);
+        if (v > best){ best = v; bestActs = [a]; }
+        else if (v === best) bestActs.push(a);
+      });
+      choice = bestActs[Math.floor(Math.random() * bestActs.length)];
+    }
+    execCpu(choice);
+  }, 350);
+}
+
+function execCpu(a){
+  var me = current;
+  snapshot();
+  if (a.from < 0) toPlace[me-1]--;
+  else board[a.from] = 0;
+  board[a.to] = me;
+  render();
+  if (a.remove >= 0){
+    setStatus("💻 Mühle! Der Computer entfernt einen Stein …");
+    setTimeout(function(){
+      board[a.remove] = 0;
+      finishTurn();
+    }, 900);
+  } else {
+    finishTurn();
+  }
+}
+
+/* ---- Menschliche Züge ---- */
+function onPoint(i){
+  if (over) return;
+  if (cfg.mode === "cpu" && current === cpuColor()) return;
+  if (removalPending){
+    var opp = 3 - current;
+    if (board[i] === opp && removableStones(board, opp).indexOf(i) >= 0){
+      board[i] = 0;
+      removalPending = false;
+      finishTurn();
+    }
+    return;
+  }
+  if (toPlace[current-1] > 0){
+    if (board[i]) return;
+    snapshot();
+    board[i] = current;
+    toPlace[current-1]--;
+    afterOwnMove(i);
+    return;
+  }
+  if (board[i] === current){
+    selected = selected === i ? -1 : i;
+    render();
+    return;
+  }
+  if (selected >= 0 && !board[i]){
+    if (moveTargets(board, selected, current, toPlace).indexOf(i) < 0) return;
+    snapshot();
+    board[selected] = 0;
+    board[i] = current;
+    selected = -1;
+    afterOwnMove(i);
+  }
+}
+
+function afterOwnMove(i){
+  if (inMill(board, i)){
+    removalPending = true;
+    render();
+    setStatus("⭐ Mühle! Entferne einen gegnerischen Stein (rot markiert).");
+    return;
+  }
+  finishTurn();
+}
+
+function finishTurn(){
+  removalPending = false;
+  selected = -1;
+  endTurnChecks();
+}
+
+function endTurnChecks(){
+  var opp = 3 - current;
+  var st = {board:board, toPlace:toPlace};
+  if (hasLost(st, opp)){
+    over = true;
+    render();
+    declareWinner(current);
+    return;
+  }
+  current = opp;
+  render();
+  maybeCpu();
+}
+
+function declareWinner(winner){
+  var nm = names();
+  var winName = winner === 1 ? nm[0] : nm[1];
+  var title = winName === "Du" ? "🎉 Du gewinnst!" :
+              winName === "Computer" ? "💻 Der Computer gewinnt" :
+              "🎉 " + winName + " gewinnt!";
+  setStatus(title);
+  document.getElementById("r-title").textContent = title;
+  document.getElementById("r-text").textContent =
+    "⚫ " + countStones(board, 1) + " : " + countStones(board, 2) + " ⚪ Steine übrig";
+  setTimeout(function(){ SG.open("ov-result"); }, 700);
+}
+
+/* ---- Undo ---- */
+function snapshot(){
+  undoStack.push({board:board.slice(), toPlace:toPlace.slice(), current:current});
+  if (undoStack.length > 200) undoStack.shift();
+}
+function undoMove(){
+  if (!undoStack.length) return;
+  var s;
+  do {
+    s = undoStack.pop();
+  } while (undoStack.length && cfg.mode === "cpu" && s.current !== cfg.color);
+  board = s.board; toPlace = s.toPlace; current = s.current;
+  removalPending = false; selected = -1; over = false;
+  render();
+  maybeCpu();
+}
+
+/* ---- Darstellung ---- */
+function names(){
+  if (cfg.mode !== "cpu") return ["Spieler 1", "Spieler 2"];
+  return cfg.color === 1 ? ["Du", "Computer"] : ["Computer", "Du"];
+}
+function setStatus(t){ document.getElementById("status").textContent = t; }
+
+function buildBoard(){
+  var html = "";
+  /* Linien: drei Quadrate + Verbindungen */
+  [[50,50,650,650],[150,150,550,550],[250,250,450,450]].forEach(function(q){
+    html += '<rect class="grid-line" x="' + q[0] + '" y="' + q[1] +
+      '" width="' + (q[2]-q[0]) + '" height="' + (q[3]-q[1]) + '" fill="none"/>';
+  });
+  [[350,50,350,250],[350,450,350,650],[50,350,250,350],[450,350,650,350]].forEach(function(l){
+    html += '<line class="grid-line" x1="' + l[0] + '" y1="' + l[1] + '" x2="' + l[2] + '" y2="' + l[3] + '"/>';
+  });
+  COORDS.forEach(function(c, i){
+    html += '<circle id="pt' + i + '" cx="' + (50 + c[0]*100) + '" cy="' + (50 + c[1]*100) + '" r="26" class="pt"/>';
+  });
+  svg.innerHTML = html;
+  COORDS.forEach(function(c, i){
+    document.getElementById("pt" + i).addEventListener("click", function(){ onPoint(i); });
+  });
+}
+
+function render(){
+  if (!svg.children.length) buildBoard();
+  var targets = selected >= 0 ? moveTargets(board, selected, current, toPlace) : [];
+  var removables = removalPending ? removableStones(board, 3 - current) : [];
+  for (var i = 0; i < 24; i++){
+    var el = document.getElementById("pt" + i);
+    var cls = board[i] === 1 ? "s1" : board[i] === 2 ? "s2" : "pt";
+    if (i === selected) cls += " sel";
+    if (targets.indexOf(i) >= 0) cls += " tgt";
+    if (removables.indexOf(i) >= 0) cls += " rm";
+    el.setAttribute("class", cls);
+    el.setAttribute("r", board[i] ? 30 : 22);
+  }
+  var nm = names();
+  document.getElementById("h-n1").textContent = "⚫ " + nm[0];
+  document.getElementById("h-n2").textContent = "⚪ " + nm[1];
+  document.getElementById("h-s1").textContent = toPlace[0] > 0
+    ? countStones(board, 1) + " (+" + toPlace[0] + ")"
+    : countStones(board, 1);
+  document.getElementById("h-s2").textContent = toPlace[1] > 0
+    ? countStones(board, 2) + " (+" + toPlace[1] + ")"
+    : countStones(board, 2);
+  document.getElementById("st1").classList.toggle("turn", !over && current === 1);
+  document.getElementById("st2").classList.toggle("turn", !over && current === 2);
+  if (!over && !removalPending){
+    var name = current === 1 ? nm[0] : nm[1];
+    var verb = name === "Du" ? "bist" : "ist";
+    var phase = toPlace[current-1] > 0
+      ? " – setzen (noch " + toPlace[current-1] + ")"
+      : isFlying(board, current, toPlace) ? " – springen erlaubt!" : " – ziehen";
+    if (!(cfg.mode === "cpu" && current === cpuColor()))
+      setStatus((current === 1 ? "⚫ " : "⚪ ") + name + " " + verb + " am Zug" + phase);
+  }
+}
+
+/* ---- Einstellungen ---- */
+function syncFields(){
+  var cpu = SG.segVal(document.getElementById("s-mode")) === "cpu";
+  document.getElementById("f-level").style.display = cpu ? "" : "none";
+  document.getElementById("f-color").style.display = cpu ? "" : "none";
+}
+["s-mode","s-level","s-color"].forEach(function(id){ SG.seg(document.getElementById(id), syncFields); });
+document.getElementById("btn-settings").addEventListener("click", function(){
+  SG.segSet(document.getElementById("s-mode"), cfg.mode);
+  SG.segSet(document.getElementById("s-level"), cfg.level);
+  SG.segSet(document.getElementById("s-color"), cfg.color);
+  syncFields();
+  SG.open("ov-settings");
+});
+document.getElementById("btn-apply").addEventListener("click", function(){
+  cfg = {
+    mode: SG.segVal(document.getElementById("s-mode")),
+    level: +SG.segVal(document.getElementById("s-level")),
+    color: +SG.segVal(document.getElementById("s-color"))
+  };
+  SG.save("mu-cfg", cfg);
+  SG.close("ov-settings");
+  newGame();
+});
+document.getElementById("btn-new").addEventListener("click", newGame);
+document.getElementById("btn-undo").addEventListener("click", undoMove);
+
+newGame();
+</script>
+</body>
+</html>

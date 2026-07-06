@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lights Out – Spielesammlung</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💡</text></svg>">
+<link rel="stylesheet" href="../css/common.css">
+<script src="../js/common.js"></script>
+<style>
+#board{
+  display:grid;gap:10px;margin:0 auto;padding:12px;border-radius:16px;
+  background:var(--surface2);border:1px solid var(--border);
+  width:min(92vw, 440px);
+}
+.lamp{
+  aspect-ratio:1;border-radius:12px;border:1px solid var(--border);
+  background:var(--surface);padding:0;transition:background .15s, box-shadow .15s;
+}
+.lamp.on{
+  background:#e8c15a;border-color:#c9a23e;
+  box-shadow:0 0 16px rgba(232,193,90,.55), inset 0 -3px 8px rgba(0,0,0,.15);
+}
+[data-theme="dark"] .lamp.on{background:#d9ae4a;border-color:#b8912f}
+.lamp:hover{filter:brightness(.95)}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="icon-btn" href="../index.html" title="Zur Übersicht">🏠</a>
+  <h1><span>💡</span> Lights Out</h1>
+  <div class="actions">
+    <button class="icon-btn" id="btn-new" title="Neues Rätsel">🔄</button>
+    <button class="icon-btn" id="btn-settings" title="Einstellungen">⚙️</button>
+    <button class="icon-btn" id="btn-theme" title="Hell/Dunkel">🌙</button>
+    <button class="icon-btn" id="btn-fs" title="Vollbild">⛶</button>
+  </div>
+</header>
+
+<main class="page center">
+  <div class="hud">
+    <div class="stat"><b id="h-moves">0</b><span>Züge</span></div>
+    <div class="stat"><b id="h-on">0</b><span>Lampen an</span></div>
+    <div class="stat"><b id="h-best">–</b><span>Beste Züge</span></div>
+  </div>
+  <div id="board"></div>
+  <p style="color:var(--muted);font-size:.9rem;text-align:center;margin:0;max-width:46ch">
+    Jeder Klick schaltet die Lampe und ihre vier Nachbarn um.
+    Schalte alle Lampen aus!
+  </p>
+  <details class="rules">
+    <summary>📖 Spielregeln</summary>
+    <p>Ein Klick schaltet die angeklickte Lampe <b>und ihre vier direkten Nachbarn</b>
+    um (an → aus, aus → an). Ziel: alle Lampen ausschalten. Jedes Rätsel wird vom
+    gelösten Zustand aus gemischt und ist damit garantiert lösbar.</p>
+    <p>Tipp: Die Reihenfolge der Klicks spielt keine Rolle, und dieselbe Lampe zweimal
+    zu drücken hebt sich auf – gesucht ist also nur die richtige <b>Menge</b> an
+    Feldern. Ein bewährter Ansatz ist „Light Chasing": Reihe für Reihe von oben nach
+    unten die Lichter „hinunterdrücken".</p>
+  </details>
+</main>
+
+<div class="overlay" id="ov-settings" data-dismiss>
+  <div class="panel">
+    <h2>Einstellungen</h2>
+    <div class="field"><label>Feldgröße</label>
+      <div class="seg" id="s-size">
+        <button data-value="3">3 × 3</button>
+        <button data-value="5" class="active">5 × 5</button>
+        <button data-value="7">7 × 7</button>
+      </div>
+    </div>
+    <div class="field"><label>Schwierigkeit</label>
+      <div class="seg" id="s-diff">
+        <button data-value="1">Leicht</button>
+        <button data-value="2" class="active">Mittel</button>
+        <button data-value="3">Schwer</button>
+      </div>
+      <small>Bestimmt, wie stark das Feld durcheinandergewürfelt wird.</small>
+    </div>
+    <div class="panel-buttons">
+      <button class="btn" onclick="SG.close('ov-settings')">Schließen</button>
+      <button class="btn primary" id="btn-apply">Neues Rätsel</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="ov-result">
+  <div class="panel result">
+    <div class="big">🎉 Alle Lampen aus!</div>
+    <p id="r-text"></p>
+    <div class="panel-buttons" style="justify-content:center">
+      <button class="btn primary" onclick="SG.close('ov-result');newGame()">Nächstes Rätsel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+var cfg = SG.load("lo-cfg", {size:5, diff:2});
+var n, lamps, moves, over;
+var boardEl = document.getElementById("board");
+
+function toggleAt(i){
+  var r = Math.floor(i / n), c = i % n;
+  [[0,0],[-1,0],[1,0],[0,-1],[0,1]].forEach(function(d){
+    var nr = r + d[0], nc = c + d[1];
+    if (nr >= 0 && nr < n && nc >= 0 && nc < n) lamps[nr * n + nc] = !lamps[nr * n + nc];
+  });
+}
+
+function newGame(){
+  n = cfg.size;
+  lamps = new Array(n * n).fill(false);
+  /* Vom gelösten Zustand aus zufällig drücken → garantiert lösbar */
+  var presses = [3, 6, 12][cfg.diff - 1] + Math.floor(n * n / 5);
+  do {
+    for (var k = 0; k < presses; k++) toggleAt(Math.floor(Math.random() * n * n));
+  } while (countOn() === 0);
+  moves = 0; over = false;
+  build(); update();
+}
+
+function countOn(){ return lamps.filter(function(v){ return v; }).length; }
+
+function build(){
+  boardEl.style.gridTemplateColumns = "repeat(" + n + ", 1fr)";
+  boardEl.innerHTML = "";
+  for (var i = 0; i < n * n; i++){
+    (function(i){
+      var b = document.createElement("button");
+      b.className = "lamp";
+      b.setAttribute("aria-label", "Lampe " + (i + 1));
+      b.addEventListener("click", function(){
+        if (over) return;
+        toggleAt(i);
+        moves++;
+        update();
+        checkWin();
+      });
+      boardEl.appendChild(b);
+    })(i);
+  }
+}
+
+function update(){
+  for (var i = 0; i < n * n; i++)
+    boardEl.children[i].classList.toggle("on", lamps[i]);
+  document.getElementById("h-moves").textContent = moves;
+  document.getElementById("h-on").textContent = countOn();
+  var best = SG.load("lo-best-" + n + "-" + cfg.diff, null);
+  document.getElementById("h-best").textContent = best === null ? "–" : best;
+}
+
+function checkWin(){
+  if (countOn() > 0) return;
+  over = true;
+  var key = "lo-best-" + n + "-" + cfg.diff, best = SG.load(key, null);
+  var isBest = best === null || moves < best;
+  if (isBest) SG.save(key, moves);
+  document.getElementById("r-text").textContent =
+    "Gelöst in " + moves + " Zügen" + (isBest ? " – neuer Bestwert!" : ".");
+  setTimeout(function(){ SG.open("ov-result"); }, 350);
+}
+
+["s-size","s-diff"].forEach(function(id){ SG.seg(document.getElementById(id)); });
+document.getElementById("btn-settings").addEventListener("click", function(){
+  SG.segSet(document.getElementById("s-size"), cfg.size);
+  SG.segSet(document.getElementById("s-diff"), cfg.diff);
+  SG.open("ov-settings");
+});
+document.getElementById("btn-apply").addEventListener("click", function(){
+  cfg = {size:+SG.segVal(document.getElementById("s-size")), diff:+SG.segVal(document.getElementById("s-diff"))};
+  SG.save("lo-cfg", cfg);
+  SG.close("ov-settings");
+  newGame();
+});
+document.getElementById("btn-new").addEventListener("click", newGame);
+
+newGame();
+</script>
+</body>
+</html>

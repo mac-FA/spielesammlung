@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zahlen merken – Spielesammlung</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧮</text></svg>">
+<link rel="stylesheet" href="../css/common.css">
+<script src="../js/common.js"></script>
+<style>
+#display{
+  font-size:clamp(2rem, 9vw, 3.6rem);font-weight:800;letter-spacing:.18em;
+  font-variant-numeric:tabular-nums;text-align:center;min-height:1.4em;
+  font-family:ui-monospace,Consolas,monospace;
+}
+#answer{
+  font-size:1.8rem;font-weight:800;text-align:center;min-height:1.5em;
+  background:var(--surface);border:2px solid var(--border);border-radius:14px;
+  width:min(88vw, 360px);padding:8px 14px;letter-spacing:.14em;
+  font-family:ui-monospace,Consolas,monospace;
+  transition:border-color .15s;
+}
+#answer.ok{border-color:var(--good)}
+#answer.bad{border-color:var(--danger)}
+#numpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:min(80vw,300px)}
+#numpad .btn{font-size:1.4rem;min-height:54px}
+#letterpad{display:none;flex-wrap:wrap;gap:8px;justify-content:center;width:min(94vw,560px)}
+#letterpad .btn{min-width:48px;min-height:48px;padding:6px;font-size:1.15rem}
+#phase{font-size:1.1rem;font-weight:700;color:var(--muted);min-height:1.5em;text-align:center}
+#start-box{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="icon-btn" href="../index.html" title="Zur Übersicht">🏠</a>
+  <h1><span>🧮</span> Zahlen merken</h1>
+  <div class="actions">
+    <button class="icon-btn" id="btn-settings" title="Einstellungen">⚙️</button>
+    <button class="icon-btn" id="btn-theme" title="Hell/Dunkel">🌙</button>
+    <button class="icon-btn" id="btn-fs" title="Vollbild">⛶</button>
+  </div>
+</header>
+
+<main class="page center">
+  <div class="hud">
+    <div class="stat"><b id="h-len">–</b><span>Zeichen</span></div>
+    <div class="stat"><b id="h-round">0</b><span>Geschafft</span></div>
+    <div class="stat"><b id="h-best">–</b><span>Bestwert</span></div>
+  </div>
+
+  <div id="start-box">
+    <p style="color:var(--muted);max-width:46ch;margin:0">
+      Eine Zahlen- oder Buchstabenfolge wird kurz angezeigt.
+      Präge sie dir ein und gib sie danach aus dem Gedächtnis ein.
+      Mit jeder Runde wird die Folge um ein Zeichen länger.
+    </p>
+    <button class="btn primary" id="btn-start" style="min-width:200px">▶ Start</button>
+  </div>
+
+  <div id="game-box" style="display:none" class="center">
+    <div id="phase"></div>
+    <div id="display"></div>
+    <div id="answer" style="display:none">&nbsp;</div>
+    <div id="numpad"></div>
+    <div id="letterpad"></div>
+  </div>
+  <details class="rules">
+    <summary>📖 Spielregeln</summary>
+    <p>Eine Zeichenfolge wird kurz angezeigt – präge sie dir ein und gib sie danach
+    aus dem Gedächtnis ein. Nach jeder richtigen Eingabe wird die Folge um ein
+    Zeichen länger; ein Fehler beendet den Durchgang und zeigt die richtige Folge.</p>
+    <p>Im <b>Rückwärts-Modus</b> gibst du die Folge in umgekehrter Reihenfolge ein –
+    das trainiert das Arbeitsgedächtnis besonders stark. Die meisten Menschen
+    schaffen vorwärts etwa 7 ± 2 Zeichen. Tipp: Fasse Zeichen zu Gruppen zusammen
+    („Chunking"), wie bei einer Telefonnummer.</p>
+  </details>
+</main>
+
+<div class="overlay" id="ov-settings" data-dismiss>
+  <div class="panel">
+    <h2>Einstellungen</h2>
+    <div class="field"><label>Zeichenart</label>
+      <div class="seg" id="s-type">
+        <button data-value="digits" class="active">Zahlen</button>
+        <button data-value="letters">Buchstaben</button>
+      </div>
+    </div>
+    <div class="field"><label>Startlänge</label>
+      <div class="seg" id="s-start">
+        <button data-value="3" class="active">3</button>
+        <button data-value="4">4</button>
+        <button data-value="5">5</button>
+        <button data-value="6">6</button>
+      </div>
+    </div>
+    <div class="field"><label>Anzeigedauer</label>
+      <div class="seg" id="s-speed">
+        <button data-value="1100">Gemütlich</button>
+        <button data-value="800" class="active">Normal</button>
+        <button data-value="550">Schnell</button>
+      </div>
+      <small>Pro Zeichen. Kürzere Zeit = mehr Herausforderung.</small>
+    </div>
+    <div class="field"><label for="c-rev">Rückwärts eingeben</label>
+      <input type="checkbox" id="c-rev">
+      <small>Die Folge muss in umgekehrter Reihenfolge eingegeben werden – deutlich kniffliger!</small>
+    </div>
+    <div class="panel-buttons">
+      <button class="btn primary" id="btn-apply">Übernehmen</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="ov-result">
+  <div class="panel result">
+    <div class="big" id="r-title"></div>
+    <p id="r-text"></p>
+    <div class="panel-buttons" style="justify-content:center">
+      <button class="btn primary" onclick="SG.close('ov-result');start()">Nochmal</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+var cfg = SG.load("zm-cfg", {type:"digits", start:3, speed:800, rev:false});
+var seq = "", input = "", len = 0, done = 0, running = false, inputPhase = false;
+var showTimer = null;
+var LETTERS = "ABCDEFGHKLMNPRSTUWXZ"; /* ohne leicht verwechselbare I,J,O,Q,V,Y */
+
+function bestKey(){ return "zm-best-" + cfg.type + (cfg.rev ? "-rev" : ""); }
+
+function start(){
+  running = true; done = 0;
+  len = cfg.start;
+  document.getElementById("start-box").style.display = "none";
+  document.getElementById("game-box").style.display = "";
+  document.getElementById("numpad").style.display = cfg.type === "digits" ? "" : "none";
+  document.getElementById("letterpad").style.display = cfg.type === "letters" ? "flex" : "none";
+  updateHud();
+  nextRound();
+}
+
+function makeSeq(){
+  var out = "";
+  for (var i = 0; i < len; i++){
+    var ch;
+    do {
+      ch = cfg.type === "digits"
+        ? String(Math.floor(Math.random() * 10))
+        : LETTERS[Math.floor(Math.random() * LETTERS.length)];
+    } while (i > 0 && ch === out[i - 1]); /* keine direkten Doppler */
+    out += ch;
+  }
+  return out;
+}
+
+function nextRound(){
+  seq = makeSeq();
+  input = "";
+  inputPhase = false;
+  document.getElementById("answer").style.display = "none";
+  document.getElementById("phase").textContent = "Gut merken …";
+  document.getElementById("display").textContent = seq.split("").join(" ");
+  updateHud();
+  clearTimeout(showTimer);
+  showTimer = setTimeout(function(){
+    if (!running) return;
+    document.getElementById("display").textContent = "•".repeat(len).split("").join(" ");
+    document.getElementById("phase").textContent = cfg.rev ? "Jetzt rückwärts eingeben!" : "Jetzt eingeben!";
+    document.getElementById("answer").style.display = "";
+    updateAnswer("");
+    inputPhase = true;
+  }, len * cfg.speed + 400);
+}
+
+function updateAnswer(cls){
+  var el = document.getElementById("answer");
+  el.textContent = input === "" ? " " : input;
+  el.className = cls || "";
+}
+
+function press(ch){
+  if (!running || !inputPhase) return;
+  if (ch === "back"){ input = input.slice(0, -1); updateAnswer(""); return; }
+  if (input.length >= len) return;
+  input += ch;
+  updateAnswer("");
+  if (input.length === len) setTimeout(check, 150);
+}
+
+function check(){
+  inputPhase = false;
+  var expected = cfg.rev ? seq.split("").reverse().join("") : seq;
+  if (input === expected){
+    done++; len++;
+    updateAnswer("ok");
+    document.getElementById("phase").textContent = "✓ Richtig!";
+    updateHud();
+    setTimeout(nextRound, 900);
+  } else {
+    updateAnswer("bad");
+    running = false;
+    var best = SG.load(bestKey(), 0);
+    var score = len - 1; /* letzte geschaffte Länge */
+    var isBest = score > best;
+    if (isBest && score >= cfg.start) SG.save(bestKey(), score);
+    document.getElementById("display").textContent = seq.split("").join(" ");
+    document.getElementById("phase").textContent = "Das war die richtige Folge:";
+    document.getElementById("r-title").textContent = score >= cfg.start ? "🧠 " + score + " Zeichen gemerkt!" : "Knapp daneben";
+    document.getElementById("r-text").textContent =
+      done + (done === 1 ? " Runde" : " Runden") + " geschafft" +
+      (isBest && score >= cfg.start ? " – neuer Bestwert!" : ".");
+    updateHud();
+    setTimeout(function(){ SG.open("ov-result"); }, 1600);
+  }
+}
+
+function updateHud(){
+  document.getElementById("h-len").textContent = running ? len : "–";
+  document.getElementById("h-round").textContent = done;
+  var best = SG.load(bestKey(), 0);
+  document.getElementById("h-best").textContent = best || "–";
+}
+
+/* Eingabefelder */
+var pad = ["7","8","9","4","5","6","1","2","3","back","0",""];
+var padEl = document.getElementById("numpad");
+pad.forEach(function(k){
+  var b = document.createElement("button");
+  if (k === ""){ b.style.visibility = "hidden"; padEl.appendChild(b); return; }
+  b.className = "btn";
+  b.textContent = k === "back" ? "⌫" : k;
+  b.addEventListener("click", function(){ press(k); });
+  padEl.appendChild(b);
+});
+var lpEl = document.getElementById("letterpad");
+(LETTERS + "⌫").split("").forEach(function(ch){
+  var b = document.createElement("button");
+  b.className = "btn";
+  b.textContent = ch;
+  b.addEventListener("click", function(){ press(ch === "⌫" ? "back" : ch); });
+  lpEl.appendChild(b);
+});
+document.addEventListener("keydown", function(e){
+  if (document.querySelector(".overlay.open")) return;
+  var k = e.key.toUpperCase();
+  if (cfg.type === "digits" && k >= "0" && k <= "9") press(k);
+  else if (cfg.type === "letters" && LETTERS.indexOf(k) >= 0) press(k);
+  else if (e.key === "Backspace") press("back");
+});
+
+/* Einstellungen */
+["s-type","s-start","s-speed"].forEach(function(id){ SG.seg(document.getElementById(id)); });
+document.getElementById("btn-settings").addEventListener("click", function(){
+  SG.segSet(document.getElementById("s-type"), cfg.type);
+  SG.segSet(document.getElementById("s-start"), cfg.start);
+  SG.segSet(document.getElementById("s-speed"), cfg.speed);
+  document.getElementById("c-rev").checked = cfg.rev;
+  SG.open("ov-settings");
+});
+document.getElementById("btn-apply").addEventListener("click", function(){
+  cfg = {
+    type: SG.segVal(document.getElementById("s-type")),
+    start: +SG.segVal(document.getElementById("s-start")),
+    speed: +SG.segVal(document.getElementById("s-speed")),
+    rev: document.getElementById("c-rev").checked
+  };
+  SG.save("zm-cfg", cfg);
+  SG.close("ov-settings");
+  running = false;
+  clearTimeout(showTimer);
+  document.getElementById("start-box").style.display = "";
+  document.getElementById("game-box").style.display = "none";
+  updateHud();
+});
+document.getElementById("btn-start").addEventListener("click", start);
+updateHud();
+</script>
+</body>
+</html>

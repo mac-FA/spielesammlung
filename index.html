@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spielesammlung – Gehirntraining</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+<link rel="stylesheet" href="css/common.css">
+<script src="js/common.js"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <h1><span>🧠</span> Spielesammlung</h1>
+  <div class="actions">
+    <button class="icon-btn" id="btn-theme" title="Hell/Dunkel umschalten">🌙</button>
+    <button class="icon-btn" id="btn-fs" title="Vollbild an/aus">⛶</button>
+  </div>
+</header>
+
+<main class="page">
+  <p class="intro">Klassiker zum Gehirntraining – ruhig gestaltet, gut lesbar, mit vielen
+  Einstellungen. Einfach ein Spiel auswählen. Fortschritt und Bestwerte werden auf diesem
+  Gerät gespeichert.</p>
+
+  <h2 class="section-title">Strategie &amp; Duell</h2>
+  <div class="cards">
+    <a class="gcard" href="games/vier-gewinnt.html">
+      <span class="gi">🔴</span><h3>Vier gewinnt</h3>
+      <p>Vier Steine in eine Reihe bringen – waagerecht, senkrecht oder diagonal.</p>
+      <div class="badges"><span class="badge">KI-Gegner</span><span class="badge">2 Spieler</span></div>
+    </a>
+    <a class="gcard" href="games/reversi.html">
+      <span class="gi">⚫</span><h3>Reversi</h3>
+      <p>Steine umdrehen und am Ende die Mehrheit auf dem Brett halten. Auch als „Othello" bekannt.</p>
+      <div class="badges"><span class="badge">KI-Gegner</span><span class="badge">2 Spieler</span></div>
+    </a>
+    <a class="gcard" href="games/mastermind.html">
+      <span class="gi">🎯</span><h3>Superhirn</h3>
+      <p>Den geheimen Farbcode mit möglichst wenigen Versuchen knacken.</p>
+      <div class="badges"><span class="badge">Logik</span><span class="badge">Solo</span></div>
+    </a>
+    <a class="gcard" href="games/tictactoe.html">
+      <span class="gi">❌</span><h3>Tic-Tac-Toe</h3>
+      <p>Der schnelle Klassiker – gegen eine wählbar starke KI oder zu zweit.</p>
+      <div class="badges"><span class="badge">KI-Gegner</span><span class="badge">2 Spieler</span></div>
+    </a>
+    <a class="gcard" href="games/schach.html">
+      <span class="gi">♟️</span><h3>Schach</h3>
+      <p>Das königliche Spiel – mit Rochade, en passant und Bauernumwandlung.</p>
+      <div class="badges"><span class="badge">KI-Gegner</span><span class="badge">2 Spieler</span></div>
+    </a>
+    <a class="gcard" href="games/dame.html">
+      <span class="gi">👑</span><h3>Dame</h3>
+      <p>Springen, schlagen, zur Dame aufsteigen – mit Schlagzwang und fliegender Dame.</p>
+      <div class="badges"><span class="badge">KI-Gegner</span><span class="badge">2 Spieler</span></div>
+    </a>
+    <a class="gcard" href="games/muehle.html">
+      <span class="gi">⚪</span><h3>Mühle</h3>
+      <p>Der uralte Strategie-Klassiker: Mühlen bilden und gegnerische Steine schlagen.</p>
+      <div class="badges"><span class="badge">KI-Gegner</span><span class="badge">2 Spieler</span></div>
+    </a>
+    <a class="gcard" href="games/kniffel.html">
+      <span class="gi">🎲</span><h3>Kniffel</h3>
+      <p>Der Würfel-Klassiker mit Bonus, Full House und großer Straße.</p>
+      <div class="badges"><span class="badge">KI-Gegner</span><span class="badge">2 Spieler</span><span class="badge">Solo</span></div>
+    </a>
+  </div>
+
+  <h2 class="section-title">Gedächtnis</h2>
+  <div class="cards">
+    <a class="gcard" href="games/memory.html">
+      <span class="gi">🎴</span><h3>Memory</h3>
+      <p>Kartenpaare finden – allein, gegen den Computer oder zu zweit.</p>
+      <div class="badges"><span class="badge">KI-Gegner</span><span class="badge">Gedächtnis</span></div>
+    </a>
+    <a class="gcard" href="games/senso.html">
+      <span class="gi">🔵</span><h3>Senso</h3>
+      <p>Die immer länger werdende Farb- und Tonfolge richtig nachspielen.</p>
+      <div class="badges"><span class="badge">Gedächtnis</span><span class="badge">Mit Ton</span></div>
+    </a>
+    <a class="gcard" href="games/zahlen-merken.html">
+      <span class="gi">🧮</span><h3>Zahlen merken</h3>
+      <p>Zahlen- oder Buchstabenfolgen einprägen – auf Wunsch rückwärts eingeben.</p>
+      <div class="badges"><span class="badge">Gedächtnis</span><span class="badge">Training</span></div>
+    </a>
+  </div>
+
+  <h2 class="section-title">Logik &amp; Knobeln</h2>
+  <div class="cards">
+    <a class="gcard" href="games/minesweeper.html">
+      <span class="gi">💣</span><h3>Minesweeper</h3>
+      <p>Alle sicheren Felder aufdecken, ohne eine Mine zu erwischen.</p>
+      <div class="badges"><span class="badge">Logik</span><span class="badge">Klassiker</span></div>
+    </a>
+    <a class="gcard" href="games/nonogramm.html">
+      <span class="gi">🖼️</span><h3>Nonogramm</h3>
+      <p>Mit Zahlenhinweisen ein verstecktes Pixelbild freilegen.</p>
+      <div class="badges"><span class="badge">Logik</span><span class="badge">Solo</span></div>
+    </a>
+    <a class="gcard" href="games/2048.html">
+      <span class="gi">🔢</span><h3>2048</h3>
+      <p>Zahlenkacheln verschieben und verschmelzen, bis 2048 erreicht ist.</p>
+      <div class="badges"><span class="badge">Zahlen</span><span class="badge">Solo</span></div>
+    </a>
+    <a class="gcard" href="games/schiebepuzzle.html">
+      <span class="gi">🧩</span><h3>Schiebepuzzle</h3>
+      <p>Das 15er-Puzzle: Alle Zahlen durch Schieben in die richtige Reihenfolge bringen.</p>
+      <div class="badges"><span class="badge">Klassiker</span><span class="badge">Solo</span></div>
+    </a>
+    <a class="gcard" href="games/solitaer.html">
+      <span class="gi">⭕</span><h3>Brett-Solitär</h3>
+      <p>Das Steckspiel: Steine überspringen, bis nur noch einer übrig bleibt.</p>
+      <div class="badges"><span class="badge">Klassiker</span><span class="badge">Solo</span></div>
+    </a>
+    <a class="gcard" href="games/hanoi.html">
+      <span class="gi">🗼</span><h3>Türme von Hanoi</h3>
+      <p>Den Scheibenturm umschichten – nie eine größere auf eine kleinere.</p>
+      <div class="badges"><span class="badge">Logik</span><span class="badge">Solo</span></div>
+    </a>
+    <a class="gcard" href="games/lightsout.html">
+      <span class="gi">💡</span><h3>Lights Out</h3>
+      <p>Jeder Klick schaltet auch die Nachbarlampen – schalte alle aus.</p>
+      <div class="badges"><span class="badge">Logik</span><span class="badge">Solo</span></div>
+    </a>
+  </div>
+
+  <h2 class="section-title">Wörter &amp; Kopftraining</h2>
+  <div class="cards">
+    <a class="gcard" href="games/kopfrechnen.html">
+      <span class="gi">➗</span><h3>Kopfrechnen</h3>
+      <p>Rechenaufgaben in wählbarer Schwierigkeit – mit Zeitmodus und Statistik.</p>
+      <div class="badges"><span class="badge">Zahlen</span><span class="badge">Training</span></div>
+    </a>
+    <a class="gcard" href="games/galgenraten.html">
+      <span class="gi">🪢</span><h3>Galgenraten</h3>
+      <p>Buchstabe für Buchstabe das gesuchte Wort erraten – über 350 deutsche Wörter.</p>
+      <div class="badges"><span class="badge">Wörter</span><span class="badge">Klassiker</span></div>
+    </a>
+    <a class="gcard" href="games/wortdreher.html">
+      <span class="gi">🔤</span><h3>Wortdreher</h3>
+      <p>Durcheinandergewürfelte Buchstaben wieder zum richtigen Wort ordnen.</p>
+      <div class="badges"><span class="badge">Wörter</span><span class="badge">Training</span></div>
+    </a>
+  </div>
+
+  <h2 class="section-title">Karten &amp; Brett – die großen Klassiker</h2>
+  <div class="cards">
+    <a class="gcard" href="klassiker/solitaire/index.html">
+      <span class="gi">🃏</span><h3>Solitaire</h3>
+      <p>Vier Karten-Klassiker: Klondike, Spider, FreeCell und Pyramide.</p>
+      <div class="badges"><span class="badge">Karten</span><span class="badge">4 Varianten</span></div>
+    </a>
+    <a class="gcard" href="klassiker/sudoku/index.html">
+      <span class="gi">✏️</span><h3>Sudoku</h3>
+      <p>Sechs Varianten von Klassisch bis Farb-Sudoku, mit Notizen, Tipps und vier Schwierigkeitsstufen.</p>
+      <div class="badges"><span class="badge">Zahlen</span><span class="badge">6 Varianten</span></div>
+    </a>
+    <a class="gcard" href="klassiker/backgammon/index.html">
+      <span class="gi">🏁</span><h3>Backgammon</h3>
+      <p>Das uralte Würfel-Brettspiel – mit Computer-Gegner in zwei Stufen.</p>
+      <div class="badges"><span class="badge">KI-Gegner</span><span class="badge">Klassiker</span></div>
+    </a>
+    <a class="gcard" href="klassiker/mahjong/index.html">
+      <span class="gi">🀄</span><h3>Mahjong</h3>
+      <p>Steinpaare vom Stapel räumen – vier Bretter mit eindeutigen Symbolen.</p>
+      <div class="badges"><span class="badge">Paare finden</span><span class="badge">4 Bretter</span></div>
+    </a>
+  </div>
+</main>
+
+</body>
+</html>

@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wortdreher – Spielesammlung</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔤</text></svg>">
+<link rel="stylesheet" href="../css/common.css">
+<script src="../js/common.js"></script>
+<script src="../js/woerter.js"></script>
+<style>
+.tilerow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;min-height:64px;width:min(94vw,640px)}
+.ltile{
+  width:52px;height:56px;border-radius:10px;font-size:1.5rem;font-weight:800;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--surface);border:1px solid var(--border);padding:0;
+}
+#answer-row .ltile{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+#answer-row .ltile.empty{background:var(--surface2);border-style:dashed;color:transparent}
+#answer-row.bad .ltile{border-color:var(--danger);color:var(--danger);background:transparent}
+#pool-row .ltile:disabled{opacity:.25}
+#category{font-weight:700;color:var(--muted);text-align:center;min-height:1.4em}
+#controls{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#start-box{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+@media (max-width:600px){ .ltile{width:40px;height:46px;font-size:1.2rem} }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="icon-btn" href="../index.html" title="Zur Übersicht">🏠</a>
+  <h1><span>🔤</span> Wortdreher</h1>
+  <div class="actions">
+    <button class="icon-btn" id="btn-settings" title="Einstellungen">⚙️</button>
+    <button class="icon-btn" id="btn-theme" title="Hell/Dunkel">🌙</button>
+    <button class="icon-btn" id="btn-fs" title="Vollbild">⛶</button>
+  </div>
+</header>
+
+<main class="page center">
+  <div class="hud">
+    <div class="stat"><b id="h-round">–</b><span>Wort</span></div>
+    <div class="stat"><b id="h-correct">0</b><span>Gelöst</span></div>
+    <div class="stat"><b id="h-hints">0</b><span>Tipps</span></div>
+  </div>
+
+  <div id="start-box">
+    <p style="color:var(--muted);max-width:46ch;margin:0">
+      Alle Buchstaben eines Wortes sind durcheinandergeraten.
+      Setze sie durch Antippen wieder in die richtige Reihenfolge –
+      10 Wörter pro Runde.
+    </p>
+    <button class="btn primary" id="btn-start" style="min-width:200px">▶ Runde starten</button>
+  </div>
+
+  <div id="game-box" style="display:none" class="center">
+    <div id="category"></div>
+    <div class="tilerow" id="answer-row"></div>
+    <div class="tilerow" id="pool-row"></div>
+    <div id="controls">
+      <button class="btn" id="btn-back2">⌫ Zurück</button>
+      <button class="btn" id="btn-shuffle">🔀 Mischen</button>
+      <button class="btn" id="btn-hint">💡 Tipp</button>
+      <button class="btn" id="btn-skip">Überspringen ›</button>
+      <button class="btn primary" id="btn-check" disabled>Prüfen ✓</button>
+    </div>
+  </div>
+  <details class="rules">
+    <summary>📖 Spielregeln</summary>
+    <p>Alle Buchstaben eines Wortes sind durcheinandergeraten. Tippe sie in der
+    richtigen Reihenfolge an – mit <b>⌫ Zurück</b> nimmst du den letzten Buchstaben
+    weg, ein Klick auf einen gesetzten Buchstaben entfernt genau diesen.
+    Bei falscher Lösung leert sich die Zeile und du kannst es erneut versuchen.</p>
+    <p><b>💡 Tipp</b> setzt den nächsten richtigen Buchstaben automatisch,
+    <b>🔀 Mischen</b> würfelt die Buchstaben neu, <b>Überspringen</b> zeigt kurz die
+    Lösung. Eine Runde hat 10 Wörter – gelöste Wörter und gebrauchte Tipps
+    werden gezählt.</p>
+  </details>
+</main>
+
+<div class="overlay" id="ov-settings" data-dismiss>
+  <div class="panel">
+    <h2>Einstellungen</h2>
+    <div class="field"><label>Wortlänge</label>
+      <div class="seg" id="s-diff">
+        <button data-value="1">Kurz (4–5)</button>
+        <button data-value="2" class="active">Mittel (6–7)</button>
+        <button data-value="3">Lang (8+)</button>
+      </div>
+    </div>
+    <div class="field"><label for="c-cat">Kategorie als Tipp anzeigen</label>
+      <input type="checkbox" id="c-cat" checked>
+    </div>
+    <div class="panel-buttons">
+      <button class="btn primary" id="btn-apply">Übernehmen</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="ov-result">
+  <div class="panel result">
+    <div class="big" id="r-title"></div>
+    <p id="r-text"></p>
+    <div class="panel-buttons" style="justify-content:center">
+      <button class="btn primary" onclick="SG.close('ov-result');startRound()">Neue Runde</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+var ROUNDS = 10;
+var cfg = SG.load("wd-cfg", {diff:2, showCat:true});
+var running = false, roundNo = 0, solved = 0, hintsUsed = 0;
+var word = "", category = "", pool = [], answer = [], locked = false;
+
+function lenOk(w){
+  if (cfg.diff === 1) return w.length >= 4 && w.length <= 5;
+  if (cfg.diff === 2) return w.length >= 6 && w.length <= 7;
+  return w.length >= 8;
+}
+
+function pickWord(){
+  var all = [];
+  Object.keys(WOERTER).forEach(function(cat){
+    WOERTER[cat].forEach(function(w){
+      if (lenOk(w)) all.push({w:w, cat:cat});
+    });
+  });
+  var pick = all[Math.floor(Math.random() * all.length)];
+  word = pick.w; category = pick.cat;
+}
+
+function scramble(){
+  var letters = word.split("");
+  var tries = 0;
+  do {
+    SG.shuffle(letters);
+    tries++;
+  } while (letters.join("") === word && tries < 20);
+  pool = letters.map(function(ch){ return {ch:ch, used:false}; });
+  answer = [];
+}
+
+function startRound(){
+  running = true; roundNo = 0; solved = 0; hintsUsed = 0;
+  document.getElementById("start-box").style.display = "none";
+  document.getElementById("game-box").style.display = "";
+  nextWord();
+}
+
+function nextWord(){
+  roundNo++;
+  if (roundNo > ROUNDS) return finishRound();
+  locked = false;
+  pickWord();
+  scramble();
+  render();
+}
+
+function render(){
+  document.getElementById("category").textContent =
+    cfg.showCat ? "Kategorie: " + category : " ";
+  var ar = document.getElementById("answer-row");
+  ar.classList.remove("bad");
+  ar.innerHTML = "";
+  for (var i = 0; i < word.length; i++){
+    (function(i){
+      var t = document.createElement("button");
+      var filled = i < answer.length;
+      t.className = "ltile" + (filled ? "" : " empty");
+      t.textContent = filled ? pool[answer[i]].ch : "·";
+      t.addEventListener("click", function(){
+        if (locked || i >= answer.length) return;
+        pool[answer[i]].used = false;
+        answer.splice(i, 1);
+        render();
+      });
+      ar.appendChild(t);
+    })(i);
+  }
+  var pr = document.getElementById("pool-row");
+  pr.innerHTML = "";
+  pool.forEach(function(p, idx){
+    var t = document.createElement("button");
+    t.className = "ltile";
+    t.textContent = p.ch;
+    t.disabled = p.used || locked;
+    t.addEventListener("click", function(){
+      if (locked || p.used) return;
+      p.used = true;
+      answer.push(idx);
+      render();
+      if (answer.length === word.length) check();
+    });
+    pr.appendChild(t);
+  });
+  document.getElementById("btn-check").disabled = locked || answer.length !== word.length;
+  document.getElementById("h-round").textContent = running ? Math.min(roundNo, ROUNDS) + " / " + ROUNDS : "–";
+  document.getElementById("h-correct").textContent = solved;
+  document.getElementById("h-hints").textContent = hintsUsed;
+}
+
+function currentGuess(){
+  return answer.map(function(i){ return pool[i].ch; }).join("");
+}
+
+function check(){
+  if (locked || answer.length !== word.length) return;
+  if (currentGuess() === word){
+    locked = true;
+    solved++;
+    render();
+    setTimeout(nextWord, 800);
+  } else {
+    document.getElementById("answer-row").classList.add("bad");
+    setTimeout(function(){
+      /* Falsche Buchstaben zurücklegen */
+      pool.forEach(function(p){ p.used = false; });
+      answer = [];
+      render();
+    }, 900);
+  }
+}
+
+function hint(){
+  if (locked) return;
+  /* Nächsten korrekten Buchstaben automatisch setzen */
+  var pos = 0;
+  while (pos < answer.length && pool[answer[pos]].ch === word[pos]) pos++;
+  /* alles ab der ersten Abweichung zurücklegen */
+  while (answer.length > pos){ pool[answer[answer.length - 1]].used = false; answer.pop(); }
+  var need = word[pos];
+  for (var i = 0; i < pool.length; i++){
+    if (!pool[i].used && pool[i].ch === need){
+      pool[i].used = true;
+      answer.push(i);
+      break;
+    }
+  }
+  hintsUsed++;
+  render();
+  if (answer.length === word.length) check();
+}
+
+function skip(){
+  if (locked) return;
+  locked = true;
+  /* Lösung kurz zeigen */
+  answer = [];
+  var used = {};
+  word.split("").forEach(function(ch){
+    for (var i = 0; i < pool.length; i++){
+      if (!used[i] && pool[i].ch === ch){ used[i] = true; answer.push(i); break; }
+    }
+  });
+  pool.forEach(function(p, i){ p.used = !!used[i]; });
+  render();
+  setTimeout(nextWord, 1400);
+}
+
+function finishRound(){
+  running = false;
+  var key = "wd-best-" + cfg.diff, best = SG.load(key, null);
+  var isBest = best === null || solved > best;
+  if (isBest) SG.save(key, solved);
+  document.getElementById("r-title").textContent =
+    solved === ROUNDS ? "🏆 Alle Wörter gelöst!" : solved + " von " + ROUNDS + " gelöst";
+  document.getElementById("r-text").textContent =
+    hintsUsed + (hintsUsed === 1 ? " Tipp" : " Tipps") + " gebraucht" +
+    (isBest ? " – neuer Bestwert!" : ".");
+  document.getElementById("start-box").style.display = "";
+  document.getElementById("game-box").style.display = "none";
+  SG.open("ov-result");
+}
+
+document.getElementById("btn-check").addEventListener("click", check);
+document.getElementById("btn-hint").addEventListener("click", hint);
+document.getElementById("btn-skip").addEventListener("click", skip);
+document.getElementById("btn-shuffle").addEventListener("click", function(){
+  if (locked) return;
+  /* Nur die noch freien Buchstaben mischen – Indizes in answer bleiben gültig,
+     weil wir die Objekte an neuen Positionen referenzieren müssten; daher:
+     Antwort zurücksetzen und alles neu mischen */
+  pool.forEach(function(p){ p.used = false; });
+  answer = [];
+  SG.shuffle(pool);
+  render();
+});
+document.getElementById("btn-back2").addEventListener("click", function(){
+  if (locked || !answer.length) return;
+  pool[answer[answer.length - 1]].used = false;
+  answer.pop();
+  render();
+});
+document.getElementById("btn-start").addEventListener("click", startRound);
+
+/* Einstellungen */
+SG.seg(document.getElementById("s-diff"));
+document.getElementById("btn-settings").addEventListener("click", function(){
+  SG.segSet(document.getElementById("s-diff"), cfg.diff);
+  document.getElementById("c-cat").checked = cfg.showCat;
+  SG.open("ov-settings");
+});
+document.getElementById("btn-apply").addEventListener("click", function(){
+  cfg = {diff:+SG.segVal(document.getElementById("s-diff")), showCat:document.getElementById("c-cat").checked};
+  SG.save("wd-cfg", cfg);
+  SG.close("ov-settings");
+  running = false;
+  document.getElementById("start-box").style.display = "";
+  document.getElementById("game-box").style.display = "none";
+});
+</script>
+</body>
+</html>

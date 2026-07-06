@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Türme von Hanoi – Spielesammlung</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗼</text></svg>">
+<link rel="stylesheet" href="../css/common.css">
+<script src="../js/common.js"></script>
+<style>
+#towers{
+  display:flex;gap:12px;justify-content:center;align-items:flex-end;
+  width:min(94vw, 760px);margin:0 auto;
+}
+.tower{
+  flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;
+  gap:5px;min-height:300px;padding:10px 4px 14px;border:none;cursor:pointer;
+  background:var(--surface);border:1px solid var(--border);border-radius:14px;
+  position:relative;
+}
+.tower::before{ /* Stab */
+  content:"";position:absolute;bottom:14px;top:26px;width:10px;border-radius:6px;
+  background:var(--surface2);border:1px solid var(--border);
+}
+.tower.sel{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.tower .label{position:absolute;top:4px;color:var(--muted);font-weight:700;font-size:.9rem}
+.disc{
+  height:30px;border-radius:8px;position:relative;z-index:1;
+  display:flex;align-items:center;justify-content:center;
+  color:#fff;font-weight:800;font-size:.95rem;
+  border:1px solid rgba(0,0,0,.2);
+}
+.disc.lifted{transform:translateY(-14px);box-shadow:0 6px 14px rgba(0,0,0,.3)}
+@media (max-width:600px){ .tower{min-height:240px} .disc{height:26px} }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="icon-btn" href="../index.html" title="Zur Übersicht">🏠</a>
+  <h1><span>🗼</span> Türme von Hanoi</h1>
+  <div class="actions">
+    <button class="icon-btn" id="btn-undo" title="Zug zurücknehmen">↩️</button>
+    <button class="icon-btn" id="btn-new" title="Neu starten">🔄</button>
+    <button class="icon-btn" id="btn-settings" title="Einstellungen">⚙️</button>
+    <button class="icon-btn" id="btn-theme" title="Hell/Dunkel">🌙</button>
+    <button class="icon-btn" id="btn-fs" title="Vollbild">⛶</button>
+  </div>
+</header>
+
+<main class="page center">
+  <div class="hud">
+    <div class="stat"><b id="h-moves">0</b><span>Züge</span></div>
+    <div class="stat"><b id="h-min">7</b><span>Minimum</span></div>
+    <div class="stat"><b id="h-best">–</b><span>Bestwert</span></div>
+  </div>
+  <div id="towers"></div>
+  <p style="color:var(--muted);font-size:.9rem;text-align:center;margin:0;max-width:50ch">
+    Bringe den ganzen Turm auf den rechten Stab. Es darf nie eine größere auf einer
+    kleineren Scheibe liegen. Klicke erst den Start-, dann den Zielstab
+    (oder Tasten 1, 2, 3).
+  </p>
+  <details class="rules">
+    <summary>📖 Spielregeln</summary>
+    <p>Versetze den kompletten Turm vom linken auf den <b>rechten Stab</b>. Pro Zug
+    wandert die oberste Scheibe eines Stapels auf einen anderen Stab – sie darf dabei
+    <b>nie auf einer kleineren Scheibe</b> landen.</p>
+    <p>Das Minimum beträgt 2ⁿ−1 Züge (bei 4 Scheiben also 15). Tipp: Die kleinste
+    Scheibe wandert immer im gleichen Kreis – bei gerader Scheibenzahl jeden zweiten
+    Zug nach rechts, bei ungerader nach links – und zwischendurch gibt es stets nur
+    einen weiteren erlaubten Zug.</p>
+  </details>
+</main>
+
+<div class="overlay" id="ov-settings" data-dismiss>
+  <div class="panel">
+    <h2>Einstellungen</h2>
+    <div class="field"><label>Anzahl Scheiben</label>
+      <div class="seg" id="s-discs">
+        <button data-value="3">3</button>
+        <button data-value="4" class="active">4</button>
+        <button data-value="5">5</button>
+        <button data-value="6">6</button>
+        <button data-value="7">7</button>
+        <button data-value="8">8</button>
+      </div>
+      <small>3 Scheiben brauchen mindestens 7 Züge, 8 Scheiben schon 255.</small>
+    </div>
+    <div class="panel-buttons">
+      <button class="btn" onclick="SG.close('ov-settings')">Schließen</button>
+      <button class="btn primary" id="btn-apply">Neu starten</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="ov-result">
+  <div class="panel result">
+    <div class="big" id="r-title"></div>
+    <p id="r-text"></p>
+    <div class="panel-buttons" style="justify-content:center">
+      <button class="btn primary" onclick="SG.close('ov-result');newGame()">Nochmal</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+var cfg = SG.load("hanoi-cfg", {discs:4});
+var towers, moves, selected, over, undoStack;
+var COLORS = ["#2f6f64","#3d7a9e","#8a5fa3","#b0653d","#3d8a4e","#b8433a","#8a8a2f","#5b4fa3"];
+var towersEl = document.getElementById("towers");
+
+function newGame(){
+  towers = [[], [], []];
+  for (var i = cfg.discs; i >= 1; i--) towers[0].push(i);
+  moves = 0; selected = -1; over = false; undoStack = [];
+  render();
+}
+
+function minMoves(){ return Math.pow(2, cfg.discs) - 1; }
+
+function onTower(t){
+  if (over) return;
+  if (selected < 0){
+    if (towers[t].length) { selected = t; render(); }
+    return;
+  }
+  if (selected === t){ selected = -1; render(); return; }
+  var disc = towers[selected][towers[selected].length - 1];
+  var top = towers[t][towers[t].length - 1];
+  if (top !== undefined && top < disc){
+    /* Unerlaubt: kurz aufblinken */
+    towersEl.children[t].animate(
+      [{boxShadow:"0 0 0 3px var(--danger)"}, {boxShadow:"none"}], {duration:400});
+    return;
+  }
+  undoStack.push({from:selected, to:t});
+  towers[t].push(towers[selected].pop());
+  moves++;
+  selected = -1;
+  render();
+  checkWin();
+}
+
+function undoMove(){
+  if (over || !undoStack.length) return;
+  var m = undoStack.pop();
+  towers[m.from].push(towers[m.to].pop());
+  moves = Math.max(0, moves - 1);
+  selected = -1;
+  render();
+}
+
+function render(){
+  towersEl.innerHTML = "";
+  var maxW = Math.min(window.innerWidth * 0.94, 760) / 3 - 20;
+  for (var t = 0; t < 3; t++){
+    (function(t){
+      var tw = document.createElement("button");
+      tw.className = "tower" + (selected === t ? " sel" : "");
+      tw.setAttribute("aria-label", "Stab " + (t + 1));
+      tw.innerHTML = '<span class="label">' + (t + 1) + (t === 2 ? " · Ziel" : "") + "</span>";
+      towers[t].forEach(function(d, i){
+        var el = document.createElement("div");
+        var isTop = i === towers[t].length - 1;
+        el.className = "disc" + (selected === t && isTop ? " lifted" : "");
+        el.style.width = Math.round(maxW * (0.35 + 0.65 * d / cfg.discs)) + "px";
+        el.style.background = COLORS[(d - 1) % COLORS.length];
+        el.textContent = d;
+        tw.insertBefore(el, tw.children[1] || null);
+      });
+      tw.addEventListener("click", function(){ onTower(t); });
+      towersEl.appendChild(tw);
+    })(t);
+  }
+  document.getElementById("h-moves").textContent = moves;
+  document.getElementById("h-min").textContent = minMoves();
+  var best = SG.load("hanoi-best-" + cfg.discs, null);
+  document.getElementById("h-best").textContent = best === null ? "–" : best;
+}
+
+function checkWin(){
+  if (towers[2].length !== cfg.discs) return;
+  over = true;
+  var key = "hanoi-best-" + cfg.discs, best = SG.load(key, null);
+  var isBest = best === null || moves < best;
+  if (isBest) SG.save(key, moves);
+  var perfect = moves === minMoves();
+  document.getElementById("r-title").textContent = perfect ? "🏆 Perfekt gelöst!" : "🎉 Geschafft!";
+  document.getElementById("r-text").textContent =
+    moves + " Züge (Minimum: " + minMoves() + ")" +
+    (perfect ? " – besser geht es nicht!" : isBest ? " – neuer Bestwert!" : "");
+  setTimeout(function(){ SG.open("ov-result"); }, 400);
+}
+
+document.addEventListener("keydown", function(e){
+  if (document.querySelector(".overlay.open")) return;
+  if (e.key === "1" || e.key === "2" || e.key === "3") onTower(+e.key - 1);
+});
+window.addEventListener("resize", render);
+
+SG.seg(document.getElementById("s-discs"));
+document.getElementById("btn-settings").addEventListener("click", function(){
+  SG.segSet(document.getElementById("s-discs"), cfg.discs);
+  SG.open("ov-settings");
+});
+document.getElementById("btn-apply").addEventListener("click", function(){
+  cfg = {discs:+SG.segVal(document.getElementById("s-discs"))};
+  SG.save("hanoi-cfg", cfg);
+  SG.close("ov-settings");
+  newGame();
+});
+document.getElementById("btn-new").addEventListener("click", newGame);
+document.getElementById("btn-undo").addEventListener("click", undoMove);
+
+newGame();
+</script>
+</body>
+</html>

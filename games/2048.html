@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2048 – Spielesammlung</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔢</text></svg>">
+<link rel="stylesheet" href="../css/common.css">
+<script src="../js/common.js"></script>
+<style>
+#board{
+  display:grid;gap:10px;margin:0 auto;padding:10px;border-radius:16px;
+  background:var(--surface2);border:1px solid var(--border);
+  width:min(92vw, 480px);touch-action:none;
+}
+.tile{
+  aspect-ratio:1;display:flex;align-items:center;justify-content:center;
+  border-radius:10px;font-weight:800;background:var(--bg);
+  font-size:var(--fs, 1.8rem);font-variant-numeric:tabular-nums;
+}
+.tile.pop{animation:pop .18s ease-out}
+@keyframes pop{from{transform:scale(.55)}to{transform:scale(1)}}
+.v2{background:#ece6da;color:#5a5248}.v4{background:#e5dcc6;color:#5a5248}
+.v8{background:#e8b785;color:#fff}.v16{background:#e09a63;color:#fff}
+.v32{background:#dd8054;color:#fff}.v64{background:#d9633a;color:#fff}
+.v128{background:#d8c860;color:#fff}.v256{background:#d4c24a;color:#fff}
+.v512{background:#cfbb35;color:#fff}.v1024{background:#b8a625;color:#fff}
+.v2048{background:#8aa03a;color:#fff;box-shadow:0 0 14px rgba(180,190,80,.7)}
+.vbig{background:#4c6b5f;color:#fff}
+[data-theme="dark"] .v2{background:#3a3f4a;color:#d8d4cc}
+[data-theme="dark"] .v4{background:#474d5c;color:#e2ddd2}
+#controls{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="icon-btn" href="../index.html" title="Zur Übersicht">🏠</a>
+  <h1><span>🔢</span> 2048</h1>
+  <div class="actions">
+    <button class="icon-btn" id="btn-undo" title="Zug zurücknehmen">↩️</button>
+    <button class="icon-btn" id="btn-new" title="Neues Spiel">🔄</button>
+    <button class="icon-btn" id="btn-settings" title="Einstellungen">⚙️</button>
+    <button class="icon-btn" id="btn-theme" title="Hell/Dunkel">🌙</button>
+    <button class="icon-btn" id="btn-fs" title="Vollbild">⛶</button>
+  </div>
+</header>
+
+<main class="page center">
+  <div class="hud">
+    <div class="stat"><b id="h-score">0</b><span>Punkte</span></div>
+    <div class="stat"><b id="h-best">0</b><span>Bestwert</span></div>
+    <div class="stat"><b id="h-max">2</b><span>Größte Kachel</span></div>
+  </div>
+  <div id="board"></div>
+  <p style="color:var(--muted);font-size:.9rem;text-align:center;margin:0">
+    Pfeiltasten oder Wischen zum Verschieben. Gleiche Kacheln verschmelzen.
+  </p>
+  <details class="rules">
+    <summary>📖 Spielregeln</summary>
+    <p>Verschiebe mit Pfeiltasten oder Wischen <b>alle</b> Kacheln gleichzeitig in eine
+    Richtung. Stoßen zwei gleiche Kacheln zusammen, verschmelzen sie zu ihrer Summe
+    und bringen entsprechend Punkte. Nach jedem Zug erscheint eine neue Kachel (2 oder 4).</p>
+    <p>Ziel ist die <b>2048</b> – danach kannst du beliebig weiterspielen. Verloren ist,
+    wenn das Feld voll ist und kein Zug mehr etwas verändert. Tipp: Sammle die größte
+    Kachel in einer Ecke und fülle von dort aus auf.</p>
+  </details>
+</main>
+
+<div class="overlay" id="ov-settings" data-dismiss>
+  <div class="panel">
+    <h2>Einstellungen</h2>
+    <div class="field"><label>Feldgröße</label>
+      <div class="seg" id="s-size">
+        <button data-value="3">3 × 3</button>
+        <button data-value="4" class="active">4 × 4</button>
+        <button data-value="5">5 × 5</button>
+        <button data-value="6">6 × 6</button>
+      </div>
+      <small>3 × 3 ist knifflig, 5 × 5 und 6 × 6 sind entspannter.</small>
+    </div>
+    <div class="field"><label for="c-undo">Zurücknehmen erlauben</label>
+      <input type="checkbox" id="c-undo" checked>
+    </div>
+    <div class="panel-buttons">
+      <button class="btn" onclick="SG.close('ov-settings')">Schließen</button>
+      <button class="btn primary" id="btn-apply">Neu starten</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="ov-result">
+  <div class="panel result">
+    <div class="big" id="r-title"></div>
+    <p id="r-text"></p>
+    <div class="panel-buttons" style="justify-content:center">
+      <button class="btn" id="btn-continue" onclick="SG.close('ov-result')">Weiterspielen</button>
+      <button class="btn primary" onclick="SG.close('ov-result');newGame()">Neues Spiel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+var cfg = SG.load("2048-cfg", {size:4, undo:true});
+var n, grid, score, undoStack, reached2048;
+var boardEl = document.getElementById("board");
+
+function newGame(){
+  n = cfg.size;
+  grid = new Array(n * n).fill(0);
+  score = 0; undoStack = []; reached2048 = false;
+  spawn(); spawn();
+  render();
+}
+
+function spawn(){
+  var empty = [];
+  grid.forEach(function(v, i){ if (!v) empty.push(i); });
+  if (!empty.length) return;
+  var i = empty[Math.floor(Math.random() * empty.length)];
+  grid[i] = Math.random() < 0.9 ? 2 : 4;
+  grid["_new"] = i;
+}
+
+/* Eine Zeile nach links schieben und verschmelzen */
+function slideLine(line){
+  var vals = line.filter(function(v){ return v; });
+  var out = [], gained = 0;
+  for (var i = 0; i < vals.length; i++){
+    if (i + 1 < vals.length && vals[i] === vals[i + 1]){
+      out.push(vals[i] * 2); gained += vals[i] * 2; i++;
+    } else out.push(vals[i]);
+  }
+  while (out.length < line.length) out.push(0);
+  return {line:out, gained:gained};
+}
+
+function move(dir){ /* 0=links 1=rechts 2=hoch 3=runter */
+  var changed = false, gained = 0;
+  var next = grid.slice();
+  for (var k = 0; k < n; k++){
+    var idx = [];
+    for (var j = 0; j < n; j++){
+      if (dir === 0) idx.push(k * n + j);
+      else if (dir === 1) idx.push(k * n + (n - 1 - j));
+      else if (dir === 2) idx.push(j * n + k);
+      else idx.push((n - 1 - j) * n + k);
+    }
+    var res = slideLine(idx.map(function(i){ return next[i]; }));
+    gained += res.gained;
+    idx.forEach(function(i, j){
+      if (next[i] !== res.line[j]) changed = true;
+      next[i] = res.line[j];
+    });
+  }
+  if (!changed) return;
+  if (cfg.undo){
+    undoStack.push({grid:grid.slice(), score:score});
+    if (undoStack.length > 100) undoStack.shift();
+  }
+  grid = next; score += gained;
+  spawn();
+  render();
+  checkEnd();
+}
+
+function canMove(){
+  for (var i = 0; i < n * n; i++){
+    if (!grid[i]) return true;
+    var r = Math.floor(i / n), c = i % n;
+    if (c + 1 < n && grid[i] === grid[i + 1]) return true;
+    if (r + 1 < n && grid[i] === grid[i + n]) return true;
+  }
+  return false;
+}
+
+function checkEnd(){
+  var max = Math.max.apply(null, grid);
+  if (max >= 2048 && !reached2048){
+    reached2048 = true;
+    document.getElementById("r-title").textContent = "🎉 2048 erreicht!";
+    document.getElementById("r-text").textContent = "Stark! Du kannst gerne weiterspielen.";
+    document.getElementById("btn-continue").style.display = "";
+    SG.open("ov-result");
+    return;
+  }
+  if (!canMove()){
+    document.getElementById("r-title").textContent = "Keine Züge mehr";
+    document.getElementById("r-text").textContent = "Endstand: " + score + " Punkte, größte Kachel " + max + ".";
+    document.getElementById("btn-continue").style.display = "none";
+    SG.open("ov-result");
+  }
+}
+
+function render(){
+  boardEl.style.gridTemplateColumns = "repeat(" + n + ", 1fr)";
+  boardEl.innerHTML = "";
+  var newIdx = grid["_new"];
+  grid.forEach(function(v, i){
+    var d = document.createElement("div");
+    var cls = "tile";
+    if (v){
+      cls += v <= 2048 ? " v" + v : " vbig";
+      if (i === newIdx) cls += " pop";
+      d.textContent = v;
+      var digits = Math.min(4, String(v).length);
+      d.style.setProperty("--fs", (n <= 4 ? [2.2, 2.2, 1.9, 1.5, 1.25][digits] : [1.6, 1.6, 1.4, 1.15, 0.95][digits]) + "rem");
+    }
+    d.className = cls;
+    boardEl.appendChild(d);
+  });
+  var max = Math.max.apply(null, grid);
+  document.getElementById("h-score").textContent = score;
+  document.getElementById("h-max").textContent = max;
+  var key = "2048-best-" + n;
+  var best = SG.load(key, 0);
+  if (score > best){ best = score; SG.save(key, best); }
+  document.getElementById("h-best").textContent = best;
+  document.getElementById("btn-undo").style.display = cfg.undo ? "" : "none";
+}
+
+function undo(){
+  if (!undoStack.length) return;
+  var h = undoStack.pop();
+  grid = h.grid; score = h.score;
+  delete grid["_new"];
+  render();
+}
+
+/* Eingabe */
+document.addEventListener("keydown", function(e){
+  var map = {ArrowLeft:0, ArrowRight:1, ArrowUp:2, ArrowDown:3, a:0, d:1, w:2, s:3};
+  if (map[e.key] === undefined) return;
+  if (document.querySelector(".overlay.open")) return;
+  e.preventDefault();
+  move(map[e.key]);
+});
+var tx = 0, ty = 0;
+boardEl.addEventListener("touchstart", function(e){
+  tx = e.touches[0].clientX; ty = e.touches[0].clientY;
+}, {passive:true});
+boardEl.addEventListener("touchend", function(e){
+  var dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 28) return;
+  if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 1 : 0);
+  else move(dy > 0 ? 3 : 2);
+});
+
+document.getElementById("btn-undo").addEventListener("click", undo);
+document.getElementById("btn-new").addEventListener("click", newGame);
+SG.seg(document.getElementById("s-size"));
+document.getElementById("btn-settings").addEventListener("click", function(){
+  SG.segSet(document.getElementById("s-size"), cfg.size);
+  document.getElementById("c-undo").checked = cfg.undo;
+  SG.open("ov-settings");
+});
+document.getElementById("btn-apply").addEventListener("click", function(){
+  cfg = {size:+SG.segVal(document.getElementById("s-size")), undo:document.getElementById("c-undo").checked};
+  SG.save("2048-cfg", cfg);
+  SG.close("ov-settings");
+  newGame();
+});
+
+newGame();
+</script>
+</body>
+</html>

@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nonogramm – Spielesammlung</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖼️</text></svg>">
+<link rel="stylesheet" href="../css/common.css">
+<script src="../js/common.js"></script>
+<style>
+#wrap{max-width:100%;overflow:auto;padding-bottom:6px}
+#grid{
+  display:grid;margin:0 auto;width:max-content;
+  user-select:none;-webkit-user-select:none;touch-action:none;
+}
+.clue{
+  display:flex;align-items:flex-end;justify-content:flex-end;gap:4px;
+  font-weight:700;font-size:calc(var(--cs) * .42);color:var(--muted);
+  padding:3px 6px 3px 3px;font-variant-numeric:tabular-nums;
+}
+.clue.top{flex-direction:column;align-items:center;justify-content:flex-end;padding:3px 3px 6px}
+.clue.done{color:var(--border);text-decoration:line-through}
+.ncell{
+  width:var(--cs);height:var(--cs);border:1px solid var(--border);
+  background:var(--surface);padding:0;display:flex;align-items:center;justify-content:center;
+  font-size:calc(var(--cs) * .55);color:var(--muted);
+}
+.ncell.thickR{border-right:2px solid var(--muted)}
+.ncell.thickB{border-bottom:2px solid var(--muted)}
+.ncell.fill{background:var(--text)}
+.ncell.err{background:var(--danger)}
+#tools{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#nstatus{
+  min-height:1.5em;font-weight:700;text-align:center;color:var(--warn);
+  font-size:1.02rem;
+}
+#tools .btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+[data-theme="dark"] #tools .btn.active{color:#10201c}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="icon-btn" href="../index.html" title="Zur Übersicht">🏠</a>
+  <h1><span>🖼️</span> Nonogramm</h1>
+  <div class="actions">
+    <button class="icon-btn" id="btn-new" title="Neues Rätsel">🔄</button>
+    <button class="icon-btn" id="btn-settings" title="Einstellungen">⚙️</button>
+    <button class="icon-btn" id="btn-theme" title="Hell/Dunkel">🌙</button>
+    <button class="icon-btn" id="btn-fs" title="Vollbild">⛶</button>
+  </div>
+</header>
+
+<main class="page center">
+  <div class="hud">
+    <div class="stat"><b id="h-time">0:00</b><span>Zeit</span></div>
+    <div class="stat"><b id="h-size">10×10</b><span>Größe</span></div>
+  </div>
+  <div id="tools">
+    <button class="btn active" id="t-fill">⬛ Füllen</button>
+    <button class="btn" id="t-x">✕ Leer markieren</button>
+    <button class="btn primary" id="btn-check">Prüfen ✓</button>
+  </div>
+  <div id="nstatus" aria-live="polite"></div>
+  <div id="wrap"><div id="grid"></div></div>
+  <details class="rules">
+    <summary>📖 Spielregeln</summary>
+    <p>Die Zahlen vor jeder Zeile und über jeder Spalte geben die Längen der
+    zusammenhängend gefüllten Blöcke an – <b>in dieser Reihenfolge</b>, mit mindestens
+    einem freien Kästchen dazwischen. Eine „0" bedeutet: ganz leer.</p>
+    <p>Fülle Kästchen mit <b>⬛</b> und markiere sichere Lücken mit <b>✕</b>
+    (Rechtsklick setzt direkt ein ✕, Ziehen bearbeitet mehrere Kästchen).
+    Hinweise erfüllter Zeilen und Spalten werden durchgestrichen.
+    Wenn du fertig bist, drücke <b>Prüfen ✓</b>, um deine Lösung einzuloggen.</p>
+  </details>
+</main>
+
+<div class="overlay" id="ov-settings" data-dismiss>
+  <div class="panel">
+    <h2>Einstellungen</h2>
+    <div class="field"><label>Rätselgröße</label>
+      <div class="seg" id="s-size">
+        <button data-value="5">5 × 5</button>
+        <button data-value="10" class="active">10 × 10</button>
+        <button data-value="15">15 × 15</button>
+      </div>
+    </div>
+    <div class="field"><label for="c-err">Fehler sofort rot anzeigen</label>
+      <input type="checkbox" id="c-err">
+      <small>Vergleicht mit dem versteckten Bild. Ohne diese Hilfe ist es kniffliger.</small>
+    </div>
+    <div class="panel-buttons">
+      <button class="btn" onclick="SG.close('ov-settings')">Schließen</button>
+      <button class="btn primary" id="btn-apply">Neues Rätsel</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="ov-result">
+  <div class="panel result">
+    <div class="big">🎉 Gelöst!</div>
+    <p id="r-text"></p>
+    <div class="panel-buttons" style="justify-content:center">
+      <button class="btn" onclick="SG.close('ov-result')">Ansehen</button>
+      <button class="btn primary" onclick="SG.close('ov-result');newGame()">Nächstes Rätsel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+var cfg = SG.load("nono-cfg", {size:10, showErr:false});
+var n, target, state, rowClues, colClues, over;
+var tool = 1; /* 1 = füllen, 2 = X */
+var startTime = 0, timerInt = null;
+var gridEl = document.getElementById("grid");
+var painting = false, paintVal = 0;
+
+function lineClues(arr){
+  var out = [], run = 0;
+  arr.forEach(function(v){
+    if (v) run++;
+    else if (run){ out.push(run); run = 0; }
+  });
+  if (run) out.push(run);
+  return out.length ? out : [0];
+}
+function cluesEqual(a, b){
+  if (a.length !== b.length) return false;
+  for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+function getRow(arr, r){ var o = []; for (var c = 0; c < n; c++) o.push(arr[r * n + c] === 1 ? 1 : 0); return o; }
+function getCol(arr, c){ var o = []; for (var r = 0; r < n; r++) o.push(arr[r * n + c] === 1 ? 1 : 0); return o; }
+
+function newGame(){
+  n = cfg.size;
+  var density = n === 5 ? 0.62 : 0.55;
+  do {
+    target = [];
+    for (var i = 0; i < n * n; i++) target.push(Math.random() < density ? 1 : 0);
+  } while (target.reduce(function(a, b){ return a + b; }, 0) < n); /* nicht fast leer */
+  rowClues = []; colClues = [];
+  for (var r = 0; r < n; r++) rowClues.push(lineClues(getRow(target, r)));
+  for (var c = 0; c < n; c++) colClues.push(lineClues(getCol(target, c)));
+  state = new Array(n * n).fill(0); /* 0 leer, 1 gefüllt, 2 X */
+  over = false;
+  setNStatus("");
+  startTime = Date.now();
+  clearInterval(timerInt);
+  timerInt = setInterval(function(){
+    document.getElementById("h-time").textContent = SG.fmtTime((Date.now() - startTime) / 1000);
+  }, 500);
+  document.getElementById("h-time").textContent = "0:00";
+  document.getElementById("h-size").textContent = n + "×" + n;
+  build();
+}
+
+function cellSize(){
+  var maxClue = Math.max.apply(null, rowClues.map(function(c){ return c.length; }));
+  var avail = Math.min(window.innerWidth * 0.94, 700);
+  return Math.max(20, Math.min(n === 5 ? 56 : n === 10 ? 38 : 30, Math.floor(avail / (n + maxClue * 0.7 + 1))));
+}
+
+function build(){
+  var cs = cellSize();
+  gridEl.style.setProperty("--cs", cs + "px");
+  gridEl.style.gridTemplateColumns = "auto repeat(" + n + ", var(--cs))";
+  gridEl.innerHTML = "";
+  /* Ecke + Spalten-Hinweise */
+  gridEl.appendChild(document.createElement("div"));
+  for (var c = 0; c < n; c++){
+    var cc = document.createElement("div");
+    cc.className = "clue top";
+    cc.id = "cc" + c;
+    cc.innerHTML = colClues[c].map(function(v){ return "<span>" + v + "</span>"; }).join("");
+    gridEl.appendChild(cc);
+  }
+  for (var r = 0; r < n; r++){
+    var rc = document.createElement("div");
+    rc.className = "clue";
+    rc.id = "rc" + r;
+    rc.innerHTML = rowClues[r].map(function(v){ return "<span>" + v + "</span>"; }).join("");
+    gridEl.appendChild(rc);
+    for (var c2 = 0; c2 < n; c2++){
+      var b = document.createElement("button");
+      b.className = "ncell";
+      if ((c2 + 1) % 5 === 0 && c2 + 1 < n) b.classList.add("thickR");
+      if ((r + 1) % 5 === 0 && r + 1 < n) b.classList.add("thickB");
+      b.dataset.i = r * n + c2;
+      gridEl.appendChild(b);
+    }
+  }
+  updateAll();
+}
+
+function drawCell(i){
+  var el = gridEl.querySelector('[data-i="' + i + '"]');
+  el.classList.remove("fill", "err");
+  el.textContent = "";
+  if (state[i] === 1){
+    el.classList.add("fill");
+    if (cfg.showErr && target[i] !== 1){ el.classList.add("err"); }
+  } else if (state[i] === 2) el.textContent = "✕";
+}
+
+function updateLineStates(){
+  for (var r = 0; r < n; r++)
+    document.getElementById("rc" + r).classList.toggle("done", cluesEqual(lineClues(getRow(state, r)), rowClues[r]));
+  for (var c = 0; c < n; c++)
+    document.getElementById("cc" + c).classList.toggle("done", cluesEqual(lineClues(getCol(state, c)), colClues[c]));
+}
+function updateAll(){
+  for (var i = 0; i < n * n; i++) drawCell(i);
+  updateLineStates();
+}
+
+function setCell(i, v){
+  if (over || state[i] === v) return;
+  state[i] = v;
+  drawCell(i);
+}
+
+function isSolved(){
+  for (var r = 0; r < n; r++) if (!cluesEqual(lineClues(getRow(state, r)), rowClues[r])) return false;
+  for (var c = 0; c < n; c++) if (!cluesEqual(lineClues(getCol(state, c)), colClues[c])) return false;
+  return true;
+}
+
+var statusTimer = null;
+function setNStatus(msg){
+  var el = document.getElementById("nstatus");
+  el.textContent = msg;
+  clearTimeout(statusTimer);
+  if (msg) statusTimer = setTimeout(function(){ el.textContent = ""; }, 4000);
+}
+
+function checkResult(){
+  if (over) return;
+  if (!isSolved()){
+    var openRows = 0, openCols = 0;
+    for (var r = 0; r < n; r++) if (!cluesEqual(lineClues(getRow(state, r)), rowClues[r])) openRows++;
+    for (var c = 0; c < n; c++) if (!cluesEqual(lineClues(getCol(state, c)), colClues[c])) openCols++;
+    setNStatus("Noch nicht gelöst – " + openRows + (openRows === 1 ? " Zeile" : " Zeilen") +
+      " und " + openCols + (openCols === 1 ? " Spalte" : " Spalten") + " passen noch nicht.");
+    return;
+  }
+  over = true;
+  setNStatus("");
+  clearInterval(timerInt);
+  var secs = Math.floor((Date.now() - startTime) / 1000);
+  var key = "nono-best-" + n, best = SG.load(key, null);
+  var isBest = best === null || secs < best;
+  if (isBest) SG.save(key, secs);
+  document.getElementById("r-text").textContent =
+    "Rätsel in " + SG.fmtTime(secs) + " gelöst" + (isBest ? " – neue Bestzeit!" : "!");
+  setTimeout(function(){ SG.open("ov-result"); }, 400);
+}
+
+/* Zeichnen per Pointer (Klick + Ziehen) */
+gridEl.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+gridEl.addEventListener("pointerdown", function(e){
+  var cell = e.target.closest(".ncell");
+  if (!cell || over) return;
+  e.preventDefault();
+  var i = +cell.dataset.i;
+  var useTool = e.button === 2 ? 2 : tool;
+  paintVal = state[i] === useTool ? 0 : useTool;
+  painting = true;
+  setCell(i, paintVal);
+  try { gridEl.setPointerCapture(e.pointerId); } catch (err) {}
+});
+gridEl.addEventListener("pointermove", function(e){
+  if (!painting) return;
+  var el = document.elementFromPoint(e.clientX, e.clientY);
+  var cell = el && el.closest ? el.closest(".ncell") : null;
+  if (cell) setCell(+cell.dataset.i, paintVal);
+});
+function stopPaint(){
+  if (!painting) return;
+  painting = false;
+  updateLineStates();
+}
+gridEl.addEventListener("pointerup", stopPaint);
+gridEl.addEventListener("pointercancel", stopPaint);
+
+/* Werkzeuge */
+function setTool(t){
+  tool = t;
+  document.getElementById("t-fill").classList.toggle("active", t === 1);
+  document.getElementById("t-x").classList.toggle("active", t === 2);
+}
+document.getElementById("t-fill").addEventListener("click", function(){ setTool(1); });
+document.getElementById("t-x").addEventListener("click", function(){ setTool(2); });
+document.getElementById("btn-check").addEventListener("click", checkResult);
+
+/* Einstellungen */
+SG.seg(document.getElementById("s-size"));
+document.getElementById("btn-settings").addEventListener("click", function(){
+  SG.segSet(document.getElementById("s-size"), cfg.size);
+  document.getElementById("c-err").checked = cfg.showErr;
+  SG.open("ov-settings");
+});
+document.getElementById("btn-apply").addEventListener("click", function(){
+  cfg = {size:+SG.segVal(document.getElementById("s-size")), showErr:document.getElementById("c-err").checked};
+  SG.save("nono-cfg", cfg);
+  SG.close("ov-settings");
+  newGame();
+});
+document.getElementById("btn-new").addEventListener("click", newGame);
+
+newGame();
+</script>
+</body>
+</html>

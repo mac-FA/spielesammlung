@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kniffel – Spielesammlung</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎲</text></svg>">
+<link rel="stylesheet" href="../css/common.css">
+<script src="../js/common.js"></script>
+<style>
+#dice{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.die{
+  width:64px;height:64px;border-radius:14px;font-size:3.4rem;line-height:1;
+  display:flex;align-items:center;justify-content:center;padding:0;
+  background:var(--surface);border:2px solid var(--border);
+  transition:transform .12s, border-color .12s;
+}
+.die.held{border-color:var(--accent);background:var(--accent-soft);transform:translateY(-6px)}
+.die:disabled{opacity:.5}
+.die .pip{pointer-events:none}
+#roll-area{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
+#scoretable{
+  border-collapse:collapse;width:min(94vw, 560px);
+  background:var(--surface);border-radius:14px;overflow:hidden;
+  box-shadow:var(--shadow);
+}
+#scoretable th, #scoretable td{
+  border:1px solid var(--border);padding:7px 10px;text-align:center;
+  font-variant-numeric:tabular-nums;
+}
+#scoretable th{background:var(--surface2);font-size:.92rem}
+#scoretable td:first-child{text-align:left;font-weight:600}
+#scoretable tr.section td{background:var(--surface2);font-weight:800}
+#scoretable td.avail{color:var(--accent);cursor:pointer;font-weight:700}
+#scoretable td.avail:hover{background:var(--accent-soft)}
+#scoretable td.zero{color:var(--muted)}
+#scoretable col.cur{background:var(--accent-soft)}
+#status{font-size:1.15rem;font-weight:700;min-height:1.5em;text-align:center}
+@media (max-width:600px){
+  .die{width:52px;height:52px;font-size:2.7rem}
+  #scoretable th,#scoretable td{padding:5px 6px;font-size:.9rem}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="icon-btn" href="../index.html" title="Zur Übersicht">🏠</a>
+  <h1><span>🎲</span> Kniffel</h1>
+  <div class="actions">
+    <button class="icon-btn" id="btn-new" title="Neues Spiel">🔄</button>
+    <button class="icon-btn" id="btn-settings" title="Einstellungen">⚙️</button>
+    <button class="icon-btn" id="btn-theme" title="Hell/Dunkel">🌙</button>
+    <button class="icon-btn" id="btn-fs" title="Vollbild">⛶</button>
+  </div>
+</header>
+
+<main class="page center">
+  <div id="status"></div>
+  <div id="dice"></div>
+  <div id="roll-area">
+    <button class="btn primary" id="btn-roll" style="min-width:220px">🎲 Würfeln</button>
+  </div>
+  <table id="scoretable"></table>
+  <p style="color:var(--muted);font-size:.9rem;text-align:center;margin:0;max-width:52ch">
+    Nach dem Würfeln Würfel antippen, um sie festzuhalten. Nach spätestens drei
+    Würfen ein freies Feld in der Tabelle wählen. Ab 63 Punkten oben gibt es 35 Bonus.
+  </p>
+  <details class="rules">
+    <summary>📖 Spielregeln</summary>
+    <p>Pro Runde hast du bis zu <b>drei Würfe</b>. Zwischen den Würfen kannst du Würfel
+    durch Antippen festhalten. Danach trägst du das Ergebnis in ein freies Feld ein –
+    jedes Feld nur einmal im Spiel, notfalls mit 0 Punkten. Die grünen Zahlen zeigen,
+    was der aktuelle Wurf in jedem Feld wert wäre.</p>
+    <p><b>Oberer Block:</b> Nur die passenden Augen zählen (z. B. Vierer = Summe aller ⚃).
+    Ab 63 Punkten gibt es <b>35 Bonus</b>. <b>Unterer Block:</b> Dreier-/Viererpasch
+    (Augensumme), Full House (25), kleine Straße (30), große Straße (40),
+    Kniffel = fünf Gleiche (50) und Chance (Augensumme). Jeder weitere Kniffel
+    bringt <b>50 Extrapunkte</b>. Nach 13 Runden gewinnt die höchste Gesamtsumme.</p>
+  </details>
+</main>
+
+<div class="overlay" id="ov-settings" data-dismiss>
+  <div class="panel">
+    <h2>Einstellungen</h2>
+    <div class="field"><label>Modus</label>
+      <div class="seg" id="s-mode">
+        <button data-value="cpu" class="active">Gegen Computer</button>
+        <button data-value="solo">Allein (Highscore)</button>
+        <button data-value="2p">2 Spieler</button>
+      </div>
+    </div>
+    <div class="panel-buttons">
+      <button class="btn" onclick="SG.close('ov-settings')">Schließen</button>
+      <button class="btn primary" id="btn-apply">Neu starten</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="ov-result">
+  <div class="panel result">
+    <div class="big" id="r-title"></div>
+    <p id="r-text"></p>
+    <div class="panel-buttons" style="justify-content:center">
+      <button class="btn" onclick="SG.close('ov-result')">Ansehen</button>
+      <button class="btn primary" onclick="SG.close('ov-result');newGame()">Nochmal</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+var FACES = ["⚀","⚁","⚂","⚃","⚄","⚅"];
+var CATS = [
+  {id:"einser", label:"Einser ⚀", upper:1},
+  {id:"zweier", label:"Zweier ⚁", upper:2},
+  {id:"dreier", label:"Dreier ⚂", upper:3},
+  {id:"vierer", label:"Vierer ⚃", upper:4},
+  {id:"fuenfer", label:"Fünfer ⚄", upper:5},
+  {id:"sechser", label:"Sechser ⚅", upper:6},
+  {id:"dreierpasch", label:"Dreierpasch"},
+  {id:"viererpasch", label:"Viererpasch"},
+  {id:"full", label:"Full House"},
+  {id:"kleine", label:"Kleine Straße"},
+  {id:"grosse", label:"Große Straße"},
+  {id:"kniffel", label:"Kniffel"},
+  {id:"chance", label:"Chance"}
+];
+var cfg = SG.load("kn-cfg", {mode:"cpu"});
+var players, dice, held, rollsLeft, currentP, over, rolledThisTurn;
+
+function playerNames(){
+  if (cfg.mode === "solo") return ["Du"];
+  if (cfg.mode === "cpu") return ["Du", "Computer"];
+  return ["Spieler 1", "Spieler 2"];
+}
+
+function newGame(){
+  players = playerNames().map(function(nm){
+    return {name:nm, scores:{}, extra:0};
+  });
+  dice = [1,1,1,1,1]; held = [false,false,false,false,false];
+  over = false; currentP = 0;
+  startTurn();
+}
+
+function startTurn(){
+  rollsLeft = 3; rolledThisTurn = false;
+  held = [false,false,false,false,false];
+  doRoll();
+  if (isCpuTurn()) setTimeout(cpuStep, 900);
+}
+
+function isCpuTurn(){ return cfg.mode === "cpu" && currentP === 1 && !over; }
+
+function doRoll(){
+  if (rollsLeft <= 0 || over) return;
+  for (var i = 0; i < 5; i++)
+    if (!held[i]) dice[i] = 1 + Math.floor(Math.random() * 6);
+  rollsLeft--;
+  rolledThisTurn = true;
+  render();
+}
+
+/* ---- Auswertung ---- */
+function counts(d){
+  var c = [0,0,0,0,0,0,0];
+  d.forEach(function(v){ c[v]++; });
+  return c;
+}
+function sum(d){ return d.reduce(function(a,b){ return a+b; }, 0); }
+function calcScore(catId, d){
+  var c = counts(d);
+  var cat = CATS.filter(function(x){ return x.id === catId; })[0];
+  if (cat.upper) return c[cat.upper] * cat.upper;
+  var maxC = Math.max.apply(null, c);
+  if (catId === "dreierpasch") return maxC >= 3 ? sum(d) : 0;
+  if (catId === "viererpasch") return maxC >= 4 ? sum(d) : 0;
+  if (catId === "full") return (c.indexOf(3) > 0 && c.indexOf(2) > 0) ? 25 : 0;
+  if (catId === "kleine") return longestRun(d).len >= 4 ? 30 : 0;
+  if (catId === "grosse") return longestRun(d).len >= 5 ? 40 : 0;
+  if (catId === "kniffel") return maxC === 5 ? 50 : 0;
+  return sum(d); /* chance */
+}
+function longestRun(d){
+  var uniq = [];
+  d.forEach(function(v){ if (uniq.indexOf(v) < 0) uniq.push(v); });
+  uniq.sort(function(a,b){ return a-b; });
+  var best = {len:1, vals:[uniq[0]]}, cur = [uniq[0]];
+  for (var i = 1; i < uniq.length; i++){
+    if (uniq[i] === uniq[i-1] + 1) cur.push(uniq[i]);
+    else cur = [uniq[i]];
+    if (cur.length > best.len) best = {len:cur.length, vals:cur.slice()};
+  }
+  return best;
+}
+function upperSum(p){
+  var s = 0;
+  CATS.forEach(function(c){ if (c.upper && p.scores[c.id] !== undefined) s += p.scores[c.id]; });
+  return s;
+}
+function lowerSum(p){
+  var s = 0;
+  CATS.forEach(function(c){ if (!c.upper && p.scores[c.id] !== undefined) s += p.scores[c.id]; });
+  return s;
+}
+function totalOf(p){
+  return upperSum(p) + (upperSum(p) >= 63 ? 35 : 0) + lowerSum(p) + p.extra * 50;
+}
+
+/* ---- Spielablauf ---- */
+function chooseCategory(catId){
+  var p = players[currentP];
+  if (p.scores[catId] !== undefined || !rolledThisTurn || over) return;
+  /* Zusatz-Kniffel: 5 Gleiche, Kniffel schon mit 50 belegt */
+  if (Math.max.apply(null, counts(dice)) === 5 && p.scores.kniffel === 50) p.extra++;
+  p.scores[catId] = calcScore(catId, dice);
+  var allDone = players.every(function(pl){
+    return CATS.every(function(c){ return pl.scores[c.id] !== undefined; });
+  });
+  if (allDone){ finish(); return; }
+  currentP = (currentP + 1) % players.length;
+  startTurn();
+}
+
+function finish(){
+  over = true;
+  render();
+  var title, text;
+  if (players.length === 1){
+    var t = totalOf(players[0]);
+    var best = SG.load("kn-best-solo", 0);
+    var isBest = t > best;
+    if (isBest) SG.save("kn-best-solo", t);
+    title = "🎲 " + t + " Punkte!";
+    text = isBest ? "Neuer Highscore!" : "Highscore: " + Math.max(best, t);
+  } else {
+    var t0 = totalOf(players[0]), t1 = totalOf(players[1]);
+    if (t0 === t1) title = "🤝 Unentschieden";
+    else {
+      var w = t0 > t1 ? players[0].name : players[1].name;
+      title = w === "Du" ? "🎉 Du gewinnst!" : w === "Computer" ? "💻 Der Computer gewinnt" : "🎉 " + w + " gewinnt!";
+    }
+    text = players[0].name + " " + t0 + " : " + t1 + " " + players[1].name;
+  }
+  document.getElementById("r-title").textContent = title;
+  document.getElementById("r-text").textContent = text;
+  setTimeout(function(){ SG.open("ov-result"); }, 500);
+}
+
+/* ---- Computer-Gegner ---- */
+function openCat(id){ return players[1].scores[id] === undefined; }
+
+function cpuStep(){
+  if (over) return;
+  if (rollsLeft > 0){
+    var plan = cpuPlan();
+    if (!plan.stop){
+      held = plan.hold;
+      render();
+      setTimeout(function(){
+        doRoll();
+        setTimeout(cpuStep, 900);
+      }, 700);
+      return;
+    }
+  }
+  chooseCategory(cpuChooseCat());
+}
+
+function cpuPlan(){
+  var c = counts(dice);
+  var maxC = 0, bestVal = 1;
+  for (var v = 1; v <= 6; v++) if (c[v] >= maxC){ maxC = c[v]; bestVal = v; }
+  var run = longestRun(dice);
+  var hold = [false,false,false,false,false];
+  /* Fertige große Kombinationen: aufhören */
+  if (maxC === 5 && openCat("kniffel")) return {stop:true};
+  if (run.len >= 5 && openCat("grosse")) return {stop:true};
+  if (c.indexOf(3) > 0 && c.indexOf(2) > 0 && openCat("full")) return {stop:true};
+  /* Straße jagen */
+  if ((openCat("grosse") || openCat("kleine")) && run.len >= 4 && maxC <= 2){
+    var used = {};
+    dice.forEach(function(v, i){
+      if (run.vals.indexOf(v) >= 0 && !used[v]){ hold[i] = true; used[v] = true; }
+    });
+    return {stop:false, hold:hold};
+  }
+  /* Häufigsten Wert festhalten */
+  if (maxC >= 2){
+    dice.forEach(function(v, i){ if (v === bestVal) hold[i] = true; });
+    return {stop:false, hold:hold};
+  }
+  /* Nur Einzelne: hohe Würfel behalten */
+  dice.forEach(function(v, i){ if (v >= 5) hold[i] = true; });
+  return {stop:false, hold:hold};
+}
+
+function cpuChooseCat(){
+  var best = null, bestW = -Infinity;
+  CATS.forEach(function(cat){
+    if (!openCat(cat.id)) return;
+    var s = calcScore(cat.id, dice);
+    var w = s;
+    if (cat.id === "kniffel" && s > 0) w += 25;
+    if (cat.id === "grosse" && s > 0) w += 12;
+    if (cat.id === "full" && s > 0) w += 8;
+    if (cat.id === "kleine" && s > 0) w += 6;
+    if (cat.upper) w += s >= cat.upper * 3 ? 4 : -2;
+    if (cat.id === "chance") w -= 9;
+    if (w > bestW){ bestW = w; best = cat.id; }
+  });
+  /* Wenn das Beste 0 Punkte bringt: möglichst schmerzfrei opfern */
+  if (calcScore(best, dice) === 0){
+    var dump = ["einser","zweier","kniffel","viererpasch","grosse","full","kleine","dreierpasch","dreier","vierer","fuenfer","sechser","chance"];
+    for (var i = 0; i < dump.length; i++)
+      if (openCat(dump[i])) return dump[i];
+  }
+  return best;
+}
+
+/* ---- Darstellung ---- */
+function render(){
+  /* Würfel */
+  var dEl = document.getElementById("dice");
+  dEl.innerHTML = "";
+  dice.forEach(function(v, i){
+    var b = document.createElement("button");
+    b.className = "die" + (held[i] ? " held" : "");
+    b.disabled = over || (cfg.mode === "cpu" && currentP === 1);
+    b.innerHTML = '<span class="pip">' + FACES[v - 1] + "</span>";
+    b.title = held[i] ? "Festgehalten – tippen zum Freigeben" : "Tippen zum Festhalten";
+    b.addEventListener("click", function(){
+      if (over || (cfg.mode === "cpu" && currentP === 1) || rollsLeft === 0) return;
+      held[i] = !held[i];
+      render();
+    });
+    dEl.appendChild(b);
+  });
+  /* Wurf-Knopf */
+  var rb = document.getElementById("btn-roll");
+  rb.disabled = over || rollsLeft === 0 || (cfg.mode === "cpu" && currentP === 1);
+  rb.textContent = "🎲 Würfeln (noch " + rollsLeft + ")";
+  /* Status */
+  var st = document.getElementById("status");
+  if (over) st.textContent = "Spiel beendet";
+  else if (cfg.mode === "cpu" && currentP === 1) st.textContent = "💻 Computer ist am Zug …";
+  else if (players.length === 1) st.textContent = "Wähle ein Feld oder würfle erneut";
+  else st.textContent = players[currentP].name + (players[currentP].name === "Du" ? " bist" : " ist") + " am Zug";
+  renderTable();
+}
+
+function renderTable(){
+  var t = document.getElementById("scoretable");
+  var html = "<colgroup><col>";
+  players.forEach(function(p, i){
+    html += '<col' + (i === currentP && !over ? ' class="cur"' : "") + ">";
+  });
+  html += "</colgroup><tr><th>Kategorie</th>";
+  players.forEach(function(p){ html += "<th>" + p.name + "</th>"; });
+  html += "</tr>";
+  CATS.forEach(function(cat, ci){
+    if (ci === 6){
+      html += row("Summe oben", players.map(function(p){ return upperSum(p); }), true);
+      html += row("Bonus (ab 63)", players.map(function(p){ return upperSum(p) >= 63 ? 35 : "–"; }), true);
+    }
+    html += "<tr><td>" + cat.label + "</td>";
+    players.forEach(function(p, pi){
+      var v = p.scores[cat.id];
+      if (v !== undefined){
+        html += '<td class="' + (v === 0 ? "zero" : "") + '">' + v + "</td>";
+      } else if (pi === currentP && rolledThisTurn && !over && !(cfg.mode === "cpu" && currentP === 1)){
+        html += '<td class="avail" data-cat="' + cat.id + '">' + calcScore(cat.id, dice) + "</td>";
+      } else {
+        html += "<td></td>";
+      }
+    });
+    html += "</tr>";
+  });
+  html += row("Zusatz-Kniffel", players.map(function(p){ return p.extra ? "+" + p.extra * 50 : "–"; }), true);
+  html += row("Gesamt", players.map(function(p){ return totalOf(p); }), true);
+  t.innerHTML = html;
+  SG.$$("#scoretable td.avail").forEach(function(td){
+    td.addEventListener("click", function(){ chooseCategory(td.dataset.cat); });
+    td.title = "Hier eintragen";
+  });
+  function row(label, vals, section){
+    var h = '<tr class="' + (section ? "section" : "") + '"><td>' + label + "</td>";
+    vals.forEach(function(v){ h += "<td>" + v + "</td>"; });
+    return h + "</tr>";
+  }
+}
+
+document.getElementById("btn-roll").addEventListener("click", doRoll);
+SG.seg(document.getElementById("s-mode"));
+document.getElementById("btn-settings").addEventListener("click", function(){
+  SG.segSet(document.getElementById("s-mode"), cfg.mode);
+  SG.open("ov-settings");
+});
+document.getElementById("btn-apply").addEventListener("click", function(){
+  cfg = {mode:SG.segVal(document.getElementById("s-mode"))};
+  SG.save("kn-cfg", cfg);
+  SG.close("ov-settings");
+  newGame();
+});
+document.getElementById("btn-new").addEventListener("click", newGame);
+
+newGame();
+</script>
+</body>
+</html>

@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memory – Spielesammlung</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎴</text></svg>">
+<link rel="stylesheet" href="../css/common.css">
+<script src="../js/common.js"></script>
+<style>
+#board{
+  display:grid;gap:10px;margin:0 auto;
+  width:min(94vw, calc(var(--cols) * 96px));
+}
+.mcard{
+  aspect-ratio:1;perspective:600px;border:none;background:none;padding:0;
+}
+.mcard .inner{
+  position:relative;width:100%;height:100%;
+  transform-style:preserve-3d;transition:transform .35s;
+}
+.mcard.flipped .inner{transform:rotateY(180deg)}
+.mcard .face{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  border-radius:12px;backface-visibility:hidden;border:1px solid var(--border);
+  font-size:clamp(1.4rem, calc(60vw / var(--cols) / 2.2), 3rem);
+}
+.mcard .back{background:var(--accent);color:#fff}
+.mcard .back::after{content:"❋";opacity:.75;font-size:1.4em}
+.mcard .front{background:var(--surface);transform:rotateY(180deg)}
+.mcard.matched .front{background:var(--accent-soft);border-color:var(--accent)}
+.mcard.matched{cursor:default}
+@media (max-width:600px){ #board{gap:6px} }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="icon-btn" href="../index.html" title="Zur Übersicht">🏠</a>
+  <h1><span>🎴</span> Memory</h1>
+  <div class="actions">
+    <button class="icon-btn" id="btn-new" title="Neues Spiel">🔄</button>
+    <button class="icon-btn" id="btn-settings" title="Einstellungen">⚙️</button>
+    <button class="icon-btn" id="btn-theme" title="Hell/Dunkel">🌙</button>
+    <button class="icon-btn" id="btn-fs" title="Vollbild">⛶</button>
+  </div>
+</header>
+
+<main class="page center">
+  <div class="hud" id="hud"></div>
+  <div id="board"></div>
+  <details class="rules">
+    <summary>📖 Spielregeln</summary>
+    <p>Decke zwei Karten auf. Zeigen sie das gleiche Motiv, bleiben sie offen liegen –
+    und du darfst gleich noch einmal. Passen sie nicht zusammen, werden beide wieder
+    verdeckt und der Nächste ist an der Reihe.</p>
+    <p><b>Allein</b> zählen Züge und Zeit, <b>gegen den Computer oder zu zweit</b> gewinnt,
+    wer am Ende die meisten Paare gefunden hat. Tipp: Merke dir auch die Karten,
+    die dein Gegner aufdeckt!</p>
+  </details>
+</main>
+
+<div class="overlay" id="ov-settings" data-dismiss>
+  <div class="panel">
+    <h2>Einstellungen</h2>
+    <div class="field"><label>Modus</label>
+      <div class="seg" id="s-mode">
+        <button data-value="solo" class="active">Allein</button>
+        <button data-value="cpu">Gegen Computer</button>
+        <button data-value="2p">2 Spieler</button>
+      </div>
+    </div>
+    <div class="field" id="f-level"><label>Computer-Stärke</label>
+      <div class="seg" id="s-level">
+        <button data-value="0.4">Leicht</button>
+        <button data-value="0.7" class="active">Mittel</button>
+        <button data-value="0.95">Schwer</button>
+      </div>
+    </div>
+    <div class="field"><label>Feldgröße</label>
+      <div class="seg" id="s-size">
+        <button data-value="4x4" class="active">4 × 4</button>
+        <button data-value="6x4">6 × 4</button>
+        <button data-value="6x6">6 × 6</button>
+        <button data-value="8x6">8 × 6</button>
+      </div>
+    </div>
+    <div class="field"><label>Motive</label>
+      <div class="seg" id="s-theme">
+        <button data-value="tiere" class="active">Tiere</button>
+        <button data-value="essen">Essen</button>
+        <button data-value="natur">Natur</button>
+        <button data-value="dinge">Dinge</button>
+      </div>
+    </div>
+    <div class="panel-buttons">
+      <button class="btn" onclick="SG.close('ov-settings')">Schließen</button>
+      <button class="btn primary" id="btn-apply">Neu starten</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="ov-result">
+  <div class="panel result">
+    <div class="big" id="r-title"></div>
+    <p id="r-text"></p>
+    <div class="panel-buttons" style="justify-content:center">
+      <button class="btn" onclick="SG.close('ov-result')">Ansehen</button>
+      <button class="btn primary" onclick="SG.close('ov-result');newGame()">Nochmal</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+var SETS = {
+  tiere:["🐶","🐱","🦊","🐻","🐼","🐨","🐯","🦁","🐮","🐷","🐸","🐵","🐔","🐧","🦉","🦆","🦄","🐝","🦋","🐢","🐙","🦀","🐬","🦜"],
+  essen:["🍎","🍐","🍊","🍋","🍌","🍉","🍇","🍓","🍒","🥝","🍍","🥕","🌽","🍅","🥐","🧀","🍞","🥨","🍪","🍰","🍫","🍿","🥗","🍕"],
+  natur:["🌸","🌻","🌹","🌷","🌵","🌴","🍄","🌿","🍁","🍀","🌊","🔥","⭐","🌙","☀️","🌈","❄️","⛰️","🌍","🪐","☁️","⚡","🌾","🐚"],
+  dinge:["⚽","🏀","🎈","🎁","🎨","🎸","🎺","🥁","🚗","✈️","🚀","⛵","🏠","⏰","🔑","📚","✂️","🧭","💡","🔔","🎲","☂️","👓","🔭"]
+};
+
+var cfg = SG.load("memory-cfg", {mode:"solo", level:"0.7", size:"4x4", theme:"tiere"});
+var cards = [], open1 = -1, lock = false, moves = 0, matchedCount = 0;
+var turn = 0; /* 0 = Spieler 1 / Mensch, 1 = Spieler 2 / Computer */
+var scores = [0, 0];
+var cpuMem = {}; /* index -> emoji, was sich der Computer gemerkt hat */
+var startTime = 0, timerInt = null;
+var boardEl = document.getElementById("board");
+
+function dims(){ var p = cfg.size.split("x"); return {cols:+p[0], rows:+p[1]}; }
+
+function newGame(){
+  var d = dims(), n = d.cols * d.rows, pairs = n / 2;
+  var pool = SG.shuffle(SETS[cfg.theme].slice()).slice(0, pairs);
+  cards = SG.shuffle(pool.concat(pool)).map(function(e){ return {v:e, matched:false, flipped:false}; });
+  open1 = -1; lock = false; moves = 0; matchedCount = 0;
+  turn = 0; scores = [0,0]; cpuMem = {};
+  startTime = Date.now();
+  clearInterval(timerInt);
+  timerInt = setInterval(renderHud, 1000);
+  render(); renderHud();
+}
+
+function render(){
+  var d = dims();
+  boardEl.style.setProperty("--cols", d.cols);
+  boardEl.style.gridTemplateColumns = "repeat(" + d.cols + ", 1fr)";
+  boardEl.innerHTML = "";
+  cards.forEach(function(c, i){
+    var b = document.createElement("button");
+    b.className = "mcard" + (c.flipped || c.matched ? " flipped" : "") + (c.matched ? " matched" : "");
+    b.setAttribute("aria-label", c.flipped || c.matched ? c.v : "Verdeckte Karte");
+    b.innerHTML = '<div class="inner"><div class="face back"></div><div class="face front">' + c.v + "</div></div>";
+    b.addEventListener("click", function(){ onCard(i); });
+    boardEl.appendChild(b);
+  });
+}
+
+function updateCard(i){
+  var c = cards[i], el = boardEl.children[i];
+  el.classList.toggle("flipped", c.flipped || c.matched);
+  el.classList.toggle("matched", c.matched);
+}
+
+function renderHud(){
+  var hud = document.getElementById("hud"), html = "";
+  if (cfg.mode === "solo"){
+    var secs = Math.floor((Date.now() - startTime) / 1000);
+    var d = dims(), best = SG.load("memory-best-" + cfg.size, null);
+    html += stat("Züge", moves) + stat("Zeit", SG.fmtTime(secs)) +
+            stat("Paare", matchedCount + " / " + (d.cols * d.rows / 2)) +
+            stat("Bestwert", best ? best + " Züge" : "–");
+  } else {
+    var n1 = cfg.mode === "cpu" ? "Du" : "Spieler 1";
+    var n2 = cfg.mode === "cpu" ? "Computer" : "Spieler 2";
+    html += stat(n1, scores[0], turn === 0) + stat(n2, scores[1], turn === 1);
+  }
+  hud.innerHTML = html;
+  function stat(label, val, active){
+    return '<div class="stat' + (active ? " turn" : "") + '"><b>' + val + "</b><span>" + label + "</span></div>";
+  }
+}
+
+function remember(i){
+  if (cfg.mode === "cpu" && Math.random() < parseFloat(cfg.level)) cpuMem[i] = cards[i].v;
+}
+
+function onCard(i){
+  if (lock || cards[i].matched || cards[i].flipped) return;
+  if (cfg.mode === "cpu" && turn === 1) return;
+  flip(i);
+}
+
+function flip(i){
+  cards[i].flipped = true; updateCard(i); remember(i);
+  if (open1 < 0){ open1 = i; return; }
+  var a = open1, b = i; open1 = -1; moves++; lock = true;
+  if (cards[a].v === cards[b].v){
+    setTimeout(function(){
+      cards[a].matched = cards[b].matched = true;
+      delete cpuMem[a]; delete cpuMem[b];
+      updateCard(a); updateCard(b);
+      matchedCount++; scores[turn]++;
+      lock = false; renderHud();
+      if (matchedCount === cards.length / 2) return finish();
+      /* Treffer: derselbe Spieler ist nochmal dran */
+      if (cfg.mode === "cpu" && turn === 1) setTimeout(cpuMove, 700);
+    }, 450);
+  } else {
+    setTimeout(function(){
+      cards[a].flipped = cards[b].flipped = false;
+      updateCard(a); updateCard(b);
+      lock = false;
+      if (cfg.mode !== "solo"){ turn = 1 - turn; renderHud(); }
+      if (cfg.mode === "cpu" && turn === 1) setTimeout(cpuMove, 600);
+    }, 900);
+  }
+}
+
+function cpuMove(){
+  if (matchedCount === cards.length / 2) return;
+  var avail = [];
+  cards.forEach(function(c, i){ if (!c.matched && !c.flipped) avail.push(i); });
+  /* 1. Bekanntes Paar im Gedächtnis? */
+  var byVal = {};
+  for (var k in cpuMem){
+    var idx = +k;
+    if (cards[idx].matched) { delete cpuMem[k]; continue; }
+    if (byVal[cpuMem[k]] !== undefined){
+      cpuFlip(byVal[cpuMem[k]], idx); return;
+    }
+    byVal[cpuMem[k]] = idx;
+  }
+  /* 2. Unbekannte Karte aufdecken, dann im Gedächtnis nach dem Partner suchen */
+  var unknown = avail.filter(function(i){ return cpuMem[i] === undefined; });
+  var first = (unknown.length ? unknown : avail)[Math.floor(Math.random() * (unknown.length ? unknown.length : avail.length))];
+  var partner = -1;
+  for (var k2 in cpuMem){
+    if (+k2 !== first && cpuMem[k2] === cards[first].v && !cards[+k2].matched){ partner = +k2; break; }
+  }
+  if (partner < 0){
+    var rest = avail.filter(function(i){ return i !== first; });
+    partner = rest[Math.floor(Math.random() * rest.length)];
+  }
+  cpuFlip(first, partner);
+}
+
+function cpuFlip(a, b){
+  flip(a);
+  setTimeout(function(){ flip(b); }, 800);
+}
+
+function finish(){
+  clearInterval(timerInt);
+  var title, text;
+  if (cfg.mode === "solo"){
+    var secs = Math.floor((Date.now() - startTime) / 1000);
+    var key = "memory-best-" + cfg.size, best = SG.load(key, null);
+    var isBest = best === null || moves < best;
+    if (isBest) SG.save(key, moves);
+    title = "🎉 Geschafft!";
+    text = moves + " Züge in " + SG.fmtTime(secs) + (isBest ? " – neuer Bestwert!" : "");
+  } else if (scores[0] === scores[1]){
+    title = "🤝 Unentschieden!";
+    text = "Beide haben " + scores[0] + " Paare gefunden.";
+  } else {
+    var winner = scores[0] > scores[1] ? 0 : 1;
+    if (cfg.mode === "cpu") title = winner === 0 ? "🎉 Du gewinnst!" : "💻 Der Computer gewinnt";
+    else title = "🎉 Spieler " + (winner + 1) + " gewinnt!";
+    text = scores[0] + " : " + scores[1] + " Paare";
+  }
+  document.getElementById("r-title").textContent = title;
+  document.getElementById("r-text").textContent = text;
+  setTimeout(function(){ SG.open("ov-result"); }, 600);
+}
+
+/* Einstellungen */
+function syncLevelVisibility(){
+  document.getElementById("f-level").style.display = SG.segVal(document.getElementById("s-mode")) === "cpu" ? "" : "none";
+}
+["s-mode","s-level","s-size","s-theme"].forEach(function(id){
+  SG.seg(document.getElementById(id), syncLevelVisibility);
+});
+document.getElementById("btn-settings").addEventListener("click", function(){
+  SG.segSet(document.getElementById("s-mode"), cfg.mode);
+  SG.segSet(document.getElementById("s-level"), cfg.level);
+  SG.segSet(document.getElementById("s-size"), cfg.size);
+  SG.segSet(document.getElementById("s-theme"), cfg.theme);
+  syncLevelVisibility();
+  SG.open("ov-settings");
+});
+document.getElementById("btn-apply").addEventListener("click", function(){
+  cfg = {
+    mode: SG.segVal(document.getElementById("s-mode")),
+    level: SG.segVal(document.getElementById("s-level")),
+    size: SG.segVal(document.getElementById("s-size")),
+    theme: SG.segVal(document.getElementById("s-theme"))
+  };
+  SG.save("memory-cfg", cfg);
+  SG.close("ov-settings");
+  newGame();
+});
+document.getElementById("btn-new").addEventListener("click", newGame);
+
+newGame();
+</script>
+</body>
+</html>

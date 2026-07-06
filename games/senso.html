@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Senso – Spielesammlung</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔵</text></svg>">
+<link rel="stylesheet" href="../css/common.css">
+<script src="../js/common.js"></script>
+<style>
+#pads{
+  display:grid;gap:14px;margin:0 auto;
+  width:min(92vw, 440px);
+}
+#pads.p4{grid-template-columns:1fr 1fr}
+#pads.p6{grid-template-columns:1fr 1fr;width:min(92vw, 440px)}
+.pad{
+  aspect-ratio:1;border-radius:20px;border:3px solid rgba(0,0,0,.18);
+  opacity:.55;transition:opacity .12s, transform .12s;
+}
+#pads.p6 .pad{aspect-ratio:1.4}
+.pad.lit{opacity:1;transform:scale(1.04);box-shadow:0 0 24px rgba(255,255,255,.25)}
+.pad:disabled{cursor:default}
+#status{font-size:1.25rem;font-weight:700;min-height:1.6em;text-align:center}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="icon-btn" href="../index.html" title="Zur Übersicht">🏠</a>
+  <h1><span>🔵</span> Senso</h1>
+  <div class="actions">
+    <button class="icon-btn" id="btn-settings" title="Einstellungen">⚙️</button>
+    <button class="icon-btn" id="btn-theme" title="Hell/Dunkel">🌙</button>
+    <button class="icon-btn" id="btn-fs" title="Vollbild">⛶</button>
+  </div>
+</header>
+
+<main class="page center">
+  <div class="hud">
+    <div class="stat"><b id="h-level">–</b><span>Runde</span></div>
+    <div class="stat"><b id="h-best">–</b><span>Bestwert</span></div>
+  </div>
+  <div id="status">Drücke „Start", um zu beginnen.</div>
+  <div id="pads" class="p4"></div>
+  <button class="btn primary" id="btn-start" style="min-width:180px">▶ Start</button>
+  <details class="rules">
+    <summary>📖 Spielregeln</summary>
+    <p>Das Spiel leuchtet eine Farbfolge vor, die jede Runde um einen Ton länger wird.
+    Spiele die komplette Folge in genau derselben Reihenfolge nach – dann kommt die
+    nächste, längere Runde.</p>
+    <p>Im <b>strengen Modus</b> beendet ein einziger Fehler das Spiel. Ohne ihn wird
+    dieselbe Folge nach einem Fehler einfach noch einmal vorgespielt. In den
+    Einstellungen kannst du Tempo, Tonanzahl und Farbfelder anpassen.</p>
+  </details>
+</main>
+
+<div class="overlay" id="ov-settings" data-dismiss>
+  <div class="panel">
+    <h2>Einstellungen</h2>
+    <div class="field"><label>Anzahl Farbfelder</label>
+      <div class="seg" id="s-pads">
+        <button data-value="4" class="active">4</button>
+        <button data-value="6">6</button>
+      </div>
+    </div>
+    <div class="field"><label>Tempo</label>
+      <div class="seg" id="s-speed">
+        <button data-value="900">Gemütlich</button>
+        <button data-value="650" class="active">Normal</button>
+        <button data-value="450">Schnell</button>
+      </div>
+    </div>
+    <div class="field"><label for="c-accel">Wird mit jeder Runde schneller</label>
+      <input type="checkbox" id="c-accel" checked>
+    </div>
+    <div class="field"><label for="c-sound">Ton</label>
+      <input type="checkbox" id="c-sound" checked>
+    </div>
+    <div class="field"><label for="c-strict">Streng (ein Fehler beendet das Spiel)</label>
+      <input type="checkbox" id="c-strict" checked>
+      <small>Ohne „Streng" wird die Folge nach einem Fehler einfach wiederholt.</small>
+    </div>
+    <div class="panel-buttons">
+      <button class="btn primary" id="btn-apply">Übernehmen</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="ov-result">
+  <div class="panel result">
+    <div class="big" id="r-title"></div>
+    <p id="r-text"></p>
+    <div class="panel-buttons" style="justify-content:center">
+      <button class="btn primary" onclick="SG.close('ov-result');start()">Nochmal</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+var COLORS = ["#3d8a4e","#b8433a","#d9a72c","#2e6fb0","#c96b23","#7a4fa3"];
+var FREQS  = [329.6, 261.6, 220.0, 392.0, 466.2, 587.3];
+
+var cfg = SG.load("senso-cfg", {pads:4, speed:650, accel:true, sound:true, strict:true});
+var seq = [], pos = 0, level = 0, playing = false, running = false;
+var audioCtx = null;
+var padsEl = document.getElementById("pads");
+
+function beep(i, dur){
+  if (!cfg.sound) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = "sine"; o.frequency.value = FREQS[i];
+    g.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+    g.gain.linearRampToValueAtTime(0.25, audioCtx.currentTime + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur / 1000);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur / 1000 + 0.05);
+  } catch (e) {}
+}
+function buzz(){
+  if (!cfg.sound || !audioCtx) return;
+  var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = "sawtooth"; o.frequency.value = 110;
+  g.gain.setValueAtTime(0.15, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.5);
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start(); o.stop(audioCtx.currentTime + 0.55);
+}
+
+function buildPads(){
+  padsEl.className = "p" + cfg.pads;
+  padsEl.innerHTML = "";
+  for (var i = 0; i < cfg.pads; i++){
+    (function(i){
+      var b = document.createElement("button");
+      b.className = "pad";
+      b.style.background = COLORS[i];
+      b.setAttribute("aria-label", "Farbfeld " + (i + 1));
+      b.addEventListener("pointerdown", function(){ onPad(i); });
+      padsEl.appendChild(b);
+    })(i);
+  }
+  setPadsEnabled(false);
+}
+function setPadsEnabled(on){
+  Array.prototype.forEach.call(padsEl.children, function(b){ b.disabled = !on; });
+}
+function light(i, dur){
+  var b = padsEl.children[i];
+  b.classList.add("lit");
+  beep(i, dur);
+  setTimeout(function(){ b.classList.remove("lit"); }, dur);
+}
+
+function stepTime(){
+  var t = +cfg.speed;
+  if (cfg.accel) t = Math.max(260, t - (level - 1) * 22);
+  return t;
+}
+
+function start(){
+  seq = []; level = 0; running = true;
+  updateHud();
+  nextRound();
+}
+function nextRound(){
+  level++;
+  seq.push(Math.floor(Math.random() * cfg.pads));
+  updateHud();
+  playSequence();
+}
+function playSequence(){
+  playing = true; pos = 0;
+  setPadsEnabled(false);
+  setStatus("Gut aufpassen …");
+  var t = stepTime(), i = 0;
+  var int = setInterval(function(){
+    if (i >= seq.length){
+      clearInterval(int);
+      playing = false;
+      setPadsEnabled(true);
+      setStatus("Jetzt du! (" + seq.length + (seq.length === 1 ? " Ton" : " Töne") + ")");
+      return;
+    }
+    light(seq[i], t * 0.6);
+    i++;
+  }, t);
+}
+
+function onPad(i){
+  if (playing || !running) return;
+  light(i, 280);
+  if (i === seq[pos]){
+    pos++;
+    if (pos === seq.length){
+      setPadsEnabled(false);
+      setStatus("✓ Richtig!");
+      setTimeout(nextRound, 900);
+    }
+    return;
+  }
+  /* Fehler */
+  buzz();
+  setPadsEnabled(false);
+  if (cfg.strict){
+    running = false;
+    var best = SG.load("senso-best-" + cfg.pads, 0);
+    var score = level - 1;
+    var isBest = score > best;
+    if (isBest) SG.save("senso-best-" + cfg.pads, score);
+    document.getElementById("r-title").textContent = "Runde " + level;
+    document.getElementById("r-text").textContent =
+      score + (score === 1 ? " Folge" : " Folgen") + " richtig nachgespielt" + (isBest ? " – neuer Bestwert!" : ".");
+    updateHud();
+    setTimeout(function(){ SG.open("ov-result"); }, 700);
+  } else {
+    setStatus("✗ Falsch – die Folge kommt nochmal.");
+    setTimeout(playSequence, 1200);
+  }
+}
+
+function setStatus(t){ document.getElementById("status").textContent = t; }
+function updateHud(){
+  document.getElementById("h-level").textContent = running ? level : "–";
+  var best = SG.load("senso-best-" + cfg.pads, 0);
+  document.getElementById("h-best").textContent = best || "–";
+}
+
+/* Einstellungen */
+["s-pads","s-speed"].forEach(function(id){ SG.seg(document.getElementById(id)); });
+document.getElementById("btn-settings").addEventListener("click", function(){
+  SG.segSet(document.getElementById("s-pads"), cfg.pads);
+  SG.segSet(document.getElementById("s-speed"), cfg.speed);
+  document.getElementById("c-accel").checked = cfg.accel;
+  document.getElementById("c-sound").checked = cfg.sound;
+  document.getElementById("c-strict").checked = cfg.strict;
+  SG.open("ov-settings");
+});
+document.getElementById("btn-apply").addEventListener("click", function(){
+  cfg = {
+    pads: +SG.segVal(document.getElementById("s-pads")),
+    speed: +SG.segVal(document.getElementById("s-speed")),
+    accel: document.getElementById("c-accel").checked,
+    sound: document.getElementById("c-sound").checked,
+    strict: document.getElementById("c-strict").checked
+  };
+  SG.save("senso-cfg", cfg);
+  SG.close("ov-settings");
+  running = false;
+  buildPads(); updateHud();
+  setStatus('Drücke „Start", um zu beginnen.');
+});
+document.getElementById("btn-start").addEventListener("click", start);
+
+buildPads(); updateHud();
+</script>
+</body>
+</html>

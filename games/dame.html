@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dame – Spielesammlung</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👑</text></svg>">
+<link rel="stylesheet" href="../css/common.css">
+<script src="../js/common.js"></script>
+<style>
+#board{
+  display:grid;grid-template-columns:repeat(8, 1fr);
+  width:min(94vw, 540px);margin:0 auto;
+  border:6px solid #6b5b46;border-radius:10px;overflow:hidden;
+}
+[data-theme="dark"] #board{border-color:#3e3629}
+.sq{
+  aspect-ratio:1;border:none;padding:6%;position:relative;
+  display:flex;align-items:center;justify-content:center;
+}
+.sq.light{background:#ece5d2;cursor:default}
+.sq.dark{background:#9a8468}
+[data-theme="dark"] .sq.light{background:#5a5348}
+[data-theme="dark"] .sq.dark{background:#3e3629}
+.sq.dark.sel{box-shadow:inset 0 0 0 4px var(--accent)}
+.sq.dark.tgt::after{
+  content:"";position:absolute;inset:36%;border-radius:50%;
+  background:var(--accent);opacity:.55;
+}
+.sq.dark.last{box-shadow:inset 0 0 0 3px #e8c15a}
+.stone{
+  width:100%;height:100%;border-radius:50%;position:relative;
+  display:flex;align-items:center;justify-content:center;
+  font-size:clamp(.9rem, 4vw, 1.5rem);
+}
+.stone.w{background:radial-gradient(circle at 35% 30%, #fdfaf2, #cfc5ae);box-shadow:0 2px 4px rgba(0,0,0,.4);color:#8a7a4d}
+.stone.b{background:radial-gradient(circle at 35% 30%, #5a5a60, #1e1e22);box-shadow:0 2px 4px rgba(0,0,0,.5);color:#e8c15a}
+#status{font-size:1.15rem;font-weight:700;min-height:1.5em;text-align:center}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="icon-btn" href="../index.html" title="Zur Übersicht">🏠</a>
+  <h1><span>👑</span> Dame</h1>
+  <div class="actions">
+    <button class="icon-btn" id="btn-undo" title="Zug zurücknehmen">↩️</button>
+    <button class="icon-btn" id="btn-new" title="Neues Spiel">🔄</button>
+    <button class="icon-btn" id="btn-settings" title="Einstellungen">⚙️</button>
+    <button class="icon-btn" id="btn-theme" title="Hell/Dunkel">🌙</button>
+    <button class="icon-btn" id="btn-fs" title="Vollbild">⛶</button>
+  </div>
+</header>
+
+<main class="page center">
+  <div class="hud">
+    <div class="stat" id="st1"><b id="h-s1">12</b><span id="h-n1">⚪ Du</span></div>
+    <div class="stat" id="st2"><b id="h-s2">12</b><span id="h-n2">⚫ Computer</span></div>
+  </div>
+  <div id="status"></div>
+  <div id="board"></div>
+  <details class="rules">
+    <summary>📖 Spielregeln</summary>
+    <p>Die Steine ziehen <b>ein Feld diagonal vorwärts</b> auf dunkle Felder. Geschlagen
+    wird durch Überspringen eines gegnerischen Steins auf das freie Feld dahinter –
+    auch mehrfach hintereinander in einem Zug. Bei aktiviertem <b>Schlagzwang</b> muss
+    geschlagen werden, wenn es möglich ist.</p>
+    <p>Erreicht ein Stein die gegnerische Grundlinie, wird er zur <b>Dame</b> (👑) und darf
+    in alle vier Richtungen ziehen – als „fliegende Dame" sogar beliebig weit.
+    Verloren hat, wer keine Steine mehr hat oder nicht mehr ziehen kann.</p>
+  </details>
+</main>
+
+<div class="overlay" id="ov-settings" data-dismiss>
+  <div class="panel">
+    <h2>Einstellungen</h2>
+    <div class="field"><label>Modus</label>
+      <div class="seg" id="s-mode">
+        <button data-value="cpu" class="active">Gegen Computer</button>
+        <button data-value="2p">2 Spieler</button>
+      </div>
+    </div>
+    <div class="field" id="f-level"><label>Computer-Stärke</label>
+      <div class="seg" id="s-level">
+        <button data-value="1">Leicht</button>
+        <button data-value="2" class="active">Mittel</button>
+        <button data-value="3">Schwer</button>
+      </div>
+    </div>
+    <div class="field" id="f-color"><label>Deine Farbe</label>
+      <div class="seg" id="s-color">
+        <button data-value="1" class="active">⚪ Weiß (beginnt)</button>
+        <button data-value="2">⚫ Schwarz</button>
+      </div>
+    </div>
+    <div class="field"><label for="c-zwang">Schlagzwang</label>
+      <input type="checkbox" id="c-zwang" checked>
+    </div>
+    <div class="field"><label for="c-fly">Fliegende Dame</label>
+      <input type="checkbox" id="c-fly" checked>
+      <small>Die Dame zieht und schlägt beliebig weit. Ohne diese Regel zieht sie nur ein Feld.</small>
+    </div>
+    <div class="field"><label for="c-back">Steine dürfen rückwärts schlagen</label>
+      <input type="checkbox" id="c-back">
+      <small>Wie in der internationalen Variante. Klassisch deutsch: nur vorwärts.</small>
+    </div>
+    <div class="panel-buttons">
+      <button class="btn" onclick="SG.close('ov-settings')">Schließen</button>
+      <button class="btn primary" id="btn-apply">Neu starten</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="ov-result">
+  <div class="panel result">
+    <div class="big" id="r-title"></div>
+    <p id="r-text"></p>
+    <div class="panel-buttons" style="justify-content:center">
+      <button class="btn" onclick="SG.close('ov-result')">Ansehen</button>
+      <button class="btn primary" onclick="SG.close('ov-result');newGame()">Nochmal</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* Werte: 0 leer, 1 weißer Stein, 2 schwarzer Stein, 3 weiße Dame, 4 schwarze Dame.
+   Weiß sitzt unten und zieht nach oben (Zeile abnehmend). */
+var cfg = SG.load("dame-cfg", {mode:"cpu", level:2, color:1, zwang:true, flying:true, backCap:false});
+var board, current, over, selected, undoStack, movesNow, lastPath;
+var boardEl = document.getElementById("board");
+
+function colorOf(v){ return v === 1 || v === 3 ? 1 : v === 2 || v === 4 ? 2 : 0; }
+function isDame(v){ return v >= 3; }
+function isDark(r, c){ return (r + c) % 2 === 1; }
+function lastRow(p){ return p === 1 ? 0 : 7; }
+
+function newGame(){
+  board = new Array(64).fill(0);
+  for (var r = 0; r < 3; r++) for (var c = 0; c < 8; c++) if (isDark(r, c)) board[r * 8 + c] = 2;
+  for (var r2 = 5; r2 < 8; r2++) for (var c2 = 0; c2 < 8; c2++) if (isDark(r2, c2)) board[r2 * 8 + c2] = 1;
+  current = 1; over = false; selected = -1; undoStack = []; lastPath = [];
+  movesNow = genMoves(board, current);
+  render();
+  maybeCpu();
+}
+
+/* ---- Zuggenerierung ---- */
+function findCaps(b, i, v){
+  /* liefert vollständige Schlagsequenzen ab Feld i; geschlagene Steine bleiben
+     während der Sequenz als Blocker liegen und dürfen nicht erneut übersprungen werden */
+  var p = colorOf(v);
+  var results = [];
+  (function build(pos, caught, path){
+    var r = Math.floor(pos / 8), c = pos % 8, found = false;
+    var dirs = (isDame(v) || cfg.backCap) ? [[-1,-1],[-1,1],[1,-1],[1,1]]
+             : (p === 1 ? [[-1,-1],[-1,1]] : [[1,-1],[1,1]]);
+    dirs.forEach(function(d){
+      if (isDame(v) && cfg.flying){
+        var rr = r + d[0], cc = c + d[1];
+        while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && b[rr * 8 + cc] === 0){ rr += d[0]; cc += d[1]; }
+        if (rr < 0 || rr > 7 || cc < 0 || cc > 7) return;
+        var mid = rr * 8 + cc;
+        if (colorOf(b[mid]) !== 3 - p || caught.indexOf(mid) >= 0) return;
+        var lr = rr + d[0], lc = cc + d[1];
+        while (lr >= 0 && lr < 8 && lc >= 0 && lc < 8 && b[lr * 8 + lc] === 0){
+          var land = lr * 8 + lc;
+          found = true;
+          b[pos] = 0; b[land] = v;
+          var promoted = false; /* Dame bleibt Dame */
+          var before = results.length;
+          build(land, caught.concat(mid), path.concat(land));
+          if (results.length === before)
+            results.push({from:path[0], to:land, path:path.concat(land), caught:caught.concat(mid), isCapture:true});
+          b[land] = 0; b[pos] = v;
+          lr += d[0]; lc += d[1];
+        }
+      } else {
+        var tr = r + 2 * d[0], tc = c + 2 * d[1];
+        if (tr < 0 || tr > 7 || tc < 0 || tc > 7) return;
+        var mid2 = (r + d[0]) * 8 + (c + d[1]), to = tr * 8 + tc;
+        if (colorOf(b[mid2]) !== 3 - p || caught.indexOf(mid2) >= 0 || b[to] !== 0) return;
+        found = true;
+        b[pos] = 0; b[to] = v;
+        var promo = !isDame(v) && Math.floor(to / 8) === lastRow(p);
+        var before2 = results.length;
+        if (!promo) build(to, caught.concat(mid2), path.concat(to));
+        if (results.length === before2)
+          results.push({from:path[0], to:to, path:path.concat(to), caught:caught.concat(mid2), isCapture:true});
+        b[to] = 0; b[pos] = v;
+      }
+    });
+    return found;
+  })(i, [], [i]);
+  return results;
+}
+
+function simpleMoves(b, i, v){
+  var p = colorOf(v), r = Math.floor(i / 8), c = i % 8, out = [];
+  var dirs = isDame(v) ? [[-1,-1],[-1,1],[1,-1],[1,1]]
+           : (p === 1 ? [[-1,-1],[-1,1]] : [[1,-1],[1,1]]);
+  dirs.forEach(function(d){
+    if (isDame(v) && cfg.flying){
+      var rr = r + d[0], cc = c + d[1];
+      while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && b[rr * 8 + cc] === 0){
+        out.push({from:i, to:rr * 8 + cc, path:[i, rr * 8 + cc], caught:[], isCapture:false});
+        rr += d[0]; cc += d[1];
+      }
+    } else {
+      var tr = r + d[0], tc = c + d[1];
+      if (tr < 0 || tr > 7 || tc < 0 || tc > 7) return;
+      var to = tr * 8 + tc;
+      if (b[to] === 0) out.push({from:i, to:to, path:[i, to], caught:[], isCapture:false});
+    }
+  });
+  return out;
+}
+
+function genMoves(b, p){
+  var caps = [], simples = [];
+  for (var i = 0; i < 64; i++){
+    var v = b[i];
+    if (colorOf(v) !== p) continue;
+    caps = caps.concat(findCaps(b, i, v));
+    simples = simples.concat(simpleMoves(b, i, v));
+  }
+  if (caps.length && cfg.zwang) return caps;
+  return caps.concat(simples);
+}
+
+function applyMove(b, m){
+  var v = b[m.from];
+  b[m.from] = 0;
+  m.caught.forEach(function(x){ b[x] = 0; });
+  var p = colorOf(v);
+  if (!isDame(v) && Math.floor(m.to / 8) === lastRow(p)) v = p === 1 ? 3 : 4;
+  b[m.to] = v;
+}
+
+/* ---- KI ---- */
+function evaluate(b, me){
+  var s = 0;
+  for (var i = 0; i < 64; i++){
+    var v = b[i];
+    if (!v) continue;
+    var p = colorOf(v), r = Math.floor(i / 8), c = i % 8;
+    var val;
+    if (isDame(v)) val = cfg.flying ? 300 : 190;
+    else {
+      var adv = p === 1 ? 7 - r : r;
+      val = 100 + adv * 3;
+      if (r === (p === 1 ? 7 : 0)) val += 6; /* Grundlinie hüten */
+    }
+    if (c === 0 || c === 7) val += 3; /* Randsteine sind sicher */
+    s += p === me ? val : -val;
+  }
+  return s;
+}
+
+function minimax(b, p, me, depth, alpha, beta){
+  var moves = genMoves(b, p);
+  if (!moves.length) return p === me ? -100000 - depth : 100000 + depth;
+  if (depth === 0) return evaluate(b, me);
+  moves.sort(function(a, x){ return x.caught.length - a.caught.length; });
+  var best = p === me ? -Infinity : Infinity;
+  for (var i = 0; i < moves.length; i++){
+    var nb = b.slice();
+    applyMove(nb, moves[i]);
+    var val = minimax(nb, 3 - p, me, depth - 1, alpha, beta);
+    if (p === me){
+      if (val > best) best = val;
+      if (val > alpha) alpha = val;
+    } else {
+      if (val < best) best = val;
+      if (val < beta) beta = val;
+    }
+    if (alpha >= beta) break;
+  }
+  return best;
+}
+
+function cpuColor(){ return 3 - cfg.color; }
+
+function maybeCpu(){
+  if (over || cfg.mode !== "cpu" || current !== cpuColor()) return;
+  setStatus("Computer denkt …");
+  setTimeout(function(){
+    if (over || cfg.mode !== "cpu" || current !== cpuColor()) return;
+    var me = current;
+    var moves = genMoves(board, me);
+    if (!moves.length){ finish(3 - me); return; }
+    var choice;
+    if (cfg.level === 1 && Math.random() < 0.35){
+      choice = moves[Math.floor(Math.random() * moves.length)];
+    } else {
+      var depth = cfg.level === 1 ? 2 : cfg.level === 2 ? 4 : 6;
+      var best = -Infinity, bestMoves = [];
+      moves.forEach(function(m){
+        var nb = board.slice();
+        applyMove(nb, m);
+        var val = minimax(nb, 3 - me, me, depth - 1, -Infinity, Infinity);
+        if (val > best){ best = val; bestMoves = [m]; }
+        else if (val === best) bestMoves.push(m);
+      });
+      choice = bestMoves[Math.floor(Math.random() * bestMoves.length)];
+    }
+    doMove(choice);
+  }, 350);
+}
+
+/* ---- Spielablauf ---- */
+function doMove(m){
+  undoStack.push({board:board.slice(), current:current});
+  if (undoStack.length > 200) undoStack.shift();
+  applyMove(board, m);
+  lastPath = m.path;
+  selected = -1;
+  current = 3 - current;
+  movesNow = genMoves(board, current);
+  render();
+  if (!movesNow.length){ finish(3 - current); return; }
+  maybeCpu();
+}
+
+function onSquare(i){
+  if (over) return;
+  if (cfg.mode === "cpu" && current === cpuColor()) return;
+  if (colorOf(board[i]) === current){
+    var mine = movesNow.filter(function(m){ return m.from === i; });
+    if (!mine.length) return;
+    selected = selected === i ? -1 : i;
+    render();
+    return;
+  }
+  if (selected >= 0){
+    var mv = movesNow.filter(function(m){ return m.from === selected && m.to === i; });
+    if (!mv.length) return;
+    /* bei mehreren Sequenzen zum selben Ziel: die mit den meisten Schlägen */
+    mv.sort(function(a, b){ return b.caught.length - a.caught.length; });
+    doMove(mv[0]);
+  }
+}
+
+function undoMove(){
+  if (!undoStack.length) return;
+  var s;
+  do {
+    s = undoStack.pop();
+  } while (undoStack.length && cfg.mode === "cpu" && s.current !== cfg.color);
+  board = s.board; current = s.current;
+  over = false; selected = -1; lastPath = [];
+  movesNow = genMoves(board, current);
+  render();
+  maybeCpu();
+}
+
+function counts(){
+  var s = [0, 0, 0];
+  board.forEach(function(v){ if (v) s[colorOf(v)]++; });
+  return s;
+}
+
+function finish(winner){
+  over = true;
+  var nm = names();
+  var winName = winner === 1 ? nm[0] : nm[1];
+  var title = winName === "Du" ? "🎉 Du gewinnst!" :
+              winName === "Computer" ? "💻 Der Computer gewinnt" :
+              "🎉 " + winName + " gewinnt!";
+  render();
+  setStatus(title);
+  var c = counts();
+  document.getElementById("r-title").textContent = title;
+  document.getElementById("r-text").textContent = "⚪ " + c[1] + " : " + c[2] + " ⚫ Steine übrig";
+  setTimeout(function(){ SG.open("ov-result"); }, 600);
+}
+
+/* ---- Darstellung ---- */
+function names(){
+  if (cfg.mode !== "cpu") return ["Spieler 1", "Spieler 2"];
+  return cfg.color === 1 ? ["Du", "Computer"] : ["Computer", "Du"];
+}
+function setStatus(t){ document.getElementById("status").textContent = t; }
+
+function render(){
+  if (!boardEl.children.length){
+    for (var i = 0; i < 64; i++){
+      (function(i){
+        var r = Math.floor(i / 8), c = i % 8;
+        var b = document.createElement("button");
+        b.className = "sq " + (isDark(r, c) ? "dark" : "light");
+        if (isDark(r, c)) b.addEventListener("click", function(){ onSquare(i); });
+        else b.disabled = true;
+        boardEl.appendChild(b);
+      })(i);
+    }
+  }
+  var targets = [];
+  if (selected >= 0) movesNow.forEach(function(m){ if (m.from === selected) targets.push(m.to); });
+  for (var j = 0; j < 64; j++){
+    var el = boardEl.children[j];
+    if (!el.classList.contains("dark")) continue;
+    el.classList.toggle("sel", j === selected);
+    el.classList.toggle("tgt", targets.indexOf(j) >= 0);
+    el.classList.toggle("last", lastPath.indexOf(j) >= 0);
+    var v = board[j];
+    el.innerHTML = v ? '<div class="stone ' + (colorOf(v) === 1 ? "w" : "b") + '">' + (isDame(v) ? "👑" : "") + "</div>" : "";
+  }
+  var c = counts(), nm = names();
+  document.getElementById("h-n1").textContent = "⚪ " + nm[0];
+  document.getElementById("h-n2").textContent = "⚫ " + nm[1];
+  document.getElementById("h-s1").textContent = c[1];
+  document.getElementById("h-s2").textContent = c[2];
+  document.getElementById("st1").classList.toggle("turn", !over && current === 1);
+  document.getElementById("st2").classList.toggle("turn", !over && current === 2);
+  if (!over && !(cfg.mode === "cpu" && current === cpuColor())){
+    var name = current === 1 ? nm[0] : nm[1];
+    var verb = name === "Du" ? "bist" : "ist";
+    var zwangHint = cfg.zwang && movesNow.length && movesNow[0].isCapture ? " – Schlagzwang!" : "";
+    setStatus((current === 1 ? "⚪ " : "⚫ ") + name + " " + verb + " am Zug" + zwangHint);
+  }
+}
+
+/* ---- Einstellungen ---- */
+function syncFields(){
+  var cpu = SG.segVal(document.getElementById("s-mode")) === "cpu";
+  document.getElementById("f-level").style.display = cpu ? "" : "none";
+  document.getElementById("f-color").style.display = cpu ? "" : "none";
+}
+["s-mode","s-level","s-color"].forEach(function(id){ SG.seg(document.getElementById(id), syncFields); });
+document.getElementById("btn-settings").addEventListener("click", function(){
+  SG.segSet(document.getElementById("s-mode"), cfg.mode);
+  SG.segSet(document.getElementById("s-level"), cfg.level);
+  SG.segSet(document.getElementById("s-color"), cfg.color);
+  document.getElementById("c-zwang").checked = cfg.zwang;
+  document.getElementById("c-fly").checked = cfg.flying;
+  document.getElementById("c-back").checked = cfg.backCap;
+  syncFields();
+  SG.open("ov-settings");
+});
+document.getElementById("btn-apply").addEventListener("click", function(){
+  cfg = {
+    mode: SG.segVal(document.getElementById("s-mode")),
+    level: +SG.segVal(document.getElementById("s-level")),
+    color: +SG.segVal(document.getElementById("s-color")),
+    zwang: document.getElementById("c-zwang").checked,
+    flying: document.getElementById("c-fly").checked,
+    backCap: document.getElementById("c-back").checked
+  };
+  SG.save("dame-cfg", cfg);
+  SG.close("ov-settings");
+  newGame();
+});
+document.getElementById("btn-new").addEventListener("click", newGame);
+document.getElementById("btn-undo").addEventListener("click", undoMove);
+
+newGame();
+</script>
+</body>
+</html>

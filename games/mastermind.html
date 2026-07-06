@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Superhirn – Spielesammlung</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎯</text></svg>">
+<link rel="stylesheet" href="../css/common.css">
+<script src="../js/common.js"></script>
+<style>
+#rows{display:flex;flex-direction:column;gap:8px;width:min(94vw,480px)}
+.mrow{
+  display:flex;align-items:center;gap:10px;padding:8px 12px;
+  background:var(--surface);border:1px solid var(--border);border-radius:12px;
+}
+.mrow.current{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.mrow .num{width:1.6em;color:var(--muted);font-weight:700;font-variant-numeric:tabular-nums}
+.pegs{display:flex;gap:8px;flex:1}
+.peg{
+  width:44px;height:44px;border-radius:50%;border:2px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.15rem;color:#fff;font-weight:800;background:var(--surface2);
+  padding:0;
+}
+.peg.empty{background:var(--surface2);border-style:dashed}
+/* Feste Farben, damit „schwarz" auch im Dunkelmodus schwarz bleibt */
+.fb{display:grid;grid-template-columns:repeat(3, 14px);gap:4px;min-width:50px}
+.fb i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--muted);background:transparent}
+.fb i.black{background:#1c1c1e;border-color:#1c1c1e;box-shadow:0 0 0 1.5px #8a8578}
+.fb i.white{background:#f4f2ec;border-color:#8a8578}
+.pegwrap{display:flex;flex-direction:column;align-items:center;gap:4px}
+.mini{
+  width:13px;height:13px;border-radius:50%;display:block;
+  border:1.5px solid var(--border);background:transparent;
+}
+.mini.b{background:#1c1c1e;border-color:#1c1c1e;box-shadow:0 0 0 1.5px #8a8578}
+.mini.w{background:#f4f2ec;border-color:#8a8578}
+#palette{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#palette .peg{width:52px;height:52px;cursor:pointer;border-color:rgba(0,0,0,.25)}
+#palette .peg:hover{transform:scale(1.08)}
+#actions{display:flex;gap:10px;justify-content:center}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="icon-btn" href="../index.html" title="Zur Übersicht">🏠</a>
+  <h1><span>🎯</span> Superhirn</h1>
+  <div class="actions">
+    <button class="icon-btn" id="btn-new" title="Neues Spiel">🔄</button>
+    <button class="icon-btn" id="btn-settings" title="Einstellungen">⚙️</button>
+    <button class="icon-btn" id="btn-theme" title="Hell/Dunkel">🌙</button>
+    <button class="icon-btn" id="btn-fs" title="Vollbild">⛶</button>
+  </div>
+</header>
+
+<main class="page center">
+  <div class="hud">
+    <div class="stat"><b id="h-tries">0</b><span id="h-tries-label">Versuche</span></div>
+    <div class="stat"><b id="h-streak">0</b><span>Siege in Folge</span></div>
+  </div>
+  <div id="rows"></div>
+  <div id="palette"></div>
+  <div id="actions">
+    <button class="btn" id="btn-clear">Zeile leeren</button>
+    <button class="btn primary" id="btn-check" disabled>Prüfen ✓</button>
+  </div>
+  <p style="color:var(--muted);font-size:.9rem;text-align:center;margin:0;max-width:46ch">
+    Ausgefüllter Punkt = richtige Farbe am richtigen Platz ·
+    heller Punkt = richtige Farbe am falschen Platz ·
+    leerer Ring = Farbe kommt nicht (mehr) vor.
+  </p>
+  <details class="rules">
+    <summary>📖 Spielregeln</summary>
+    <p>Der Computer denkt sich einen geheimen Farbcode aus. Setze pro Versuch eine
+    Farbkombination aus der Palette und drücke <b>Prüfen</b>. Die Hinweise verraten:
+    <b>ausgefüllter Punkt</b> = richtige Farbe am richtigen Platz,
+    <b>heller Punkt</b> = richtige Farbe, aber am falschen Platz,
+    <b>leerer Ring</b> = dieser Stein ist falsch.</p>
+    <p>In der Anzeige <b>„Direkt am Stein"</b> steht der Hinweis unter genau dem Stein,
+    zu dem er gehört. Bei <b>„Klassisch"</b> werden die Hinweispunkte gesammelt und ohne
+    Zuordnung angezeigt. Knacke den Code, bevor die Versuche aufgebraucht sind!</p>
+  </details>
+</main>
+
+<div class="overlay" id="ov-settings" data-dismiss>
+  <div class="panel">
+    <h2>Einstellungen</h2>
+    <div class="field"><label>Codelänge</label>
+      <div class="seg" id="s-len">
+        <button data-value="4" class="active">4</button>
+        <button data-value="5">5</button>
+      </div>
+    </div>
+    <div class="field"><label>Anzahl Farben</label>
+      <div class="seg" id="s-colors">
+        <button data-value="6" class="active">6</button>
+        <button data-value="8">8</button>
+      </div>
+    </div>
+    <div class="field"><label>Versuche</label>
+      <div class="seg" id="s-tries">
+        <button data-value="8">8</button>
+        <button data-value="10" class="active">10</button>
+        <button data-value="12">12</button>
+      </div>
+    </div>
+    <div class="field"><label for="c-dup">Farben dürfen mehrfach vorkommen</label>
+      <input type="checkbox" id="c-dup" checked>
+    </div>
+    <div class="field"><label for="c-sym">Symbole in den Farben anzeigen</label>
+      <input type="checkbox" id="c-sym" checked>
+      <small>Hilfreich, wenn Farben schwer zu unterscheiden sind.</small>
+    </div>
+    <div class="field"><label>Hinweis-Anzeige</label>
+      <div class="seg" id="s-fb">
+        <button data-value="direkt" class="active">Direkt am Stein</button>
+        <button data-value="klassisch">Klassisch</button>
+      </div>
+      <small>„Direkt am Stein": Unter jedem Stein zeigt ein Punkt, ob genau dieser Stein stimmt.
+      „Klassisch": gesammelte Hinweispunkte ohne Zuordnung – wie beim Original, deutlich kniffliger.</small>
+    </div>
+    <div class="panel-buttons">
+      <button class="btn" onclick="SG.close('ov-settings')">Schließen</button>
+      <button class="btn primary" id="btn-apply">Neu starten</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="ov-result">
+  <div class="panel result">
+    <div class="big" id="r-title"></div>
+    <p id="r-text"></p>
+    <div class="pegs" id="r-code" style="justify-content:center;margin-top:10px"></div>
+    <div class="panel-buttons" style="justify-content:center">
+      <button class="btn primary" onclick="SG.close('ov-result');newGame()">Nochmal</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+var PALETTE = [
+  {c:"#b8433a", s:"●"}, {c:"#2e6fb0", s:"▲"}, {c:"#d9a72c", s:"■"},
+  {c:"#3d8a4e", s:"◆"}, {c:"#c96b23", s:"★"}, {c:"#7a4fa3", s:"♥"},
+  {c:"#2f8a8a", s:"✚"}, {c:"#b05a92", s:"☾"}
+];
+var cfg = SG.load("mm-cfg", {len:4, colors:6, tries:10, dup:true, sym:true, fbMode:"direkt"});
+if (!cfg.fbMode) cfg.fbMode = "direkt"; /* ältere gespeicherte Einstellungen ergänzen */
+var code, guesses, current, over;
+var streak = SG.load("mm-streak", 0);
+
+function newGame(){
+  if (!cfg.dup && cfg.colors < cfg.len){ cfg.dup = true; }
+  var pool = [];
+  for (var i = 0; i < cfg.colors; i++) pool.push(i);
+  code = [];
+  if (cfg.dup){
+    for (var j = 0; j < cfg.len; j++) code.push(Math.floor(Math.random() * cfg.colors));
+  } else {
+    code = SG.shuffle(pool.slice()).slice(0, cfg.len);
+  }
+  guesses = []; current = []; over = false;
+  render();
+}
+
+function feedback(guess){
+  var black = 0, white = 0;
+  var codeRest = [], guessRest = [];
+  for (var i = 0; i < cfg.len; i++){
+    if (guess[i] === code[i]) black++;
+    else { codeRest.push(code[i]); guessRest.push(guess[i]); }
+  }
+  guessRest.forEach(function(g){
+    var k = codeRest.indexOf(g);
+    if (k >= 0){ white++; codeRest.splice(k, 1); }
+  });
+  return {black:black, white:white};
+}
+
+/* Hinweis pro Position: "b" = richtiger Platz, "w" = richtige Farbe, null = falsch */
+function feedbackPer(guess){
+  var res = new Array(cfg.len).fill(null);
+  var pool = [];
+  for (var i = 0; i < cfg.len; i++){
+    if (guess[i] === code[i]) res[i] = "b";
+    else pool.push(code[i]);
+  }
+  for (var j = 0; j < cfg.len; j++){
+    if (res[j]) continue;
+    var k = pool.indexOf(guess[j]);
+    if (k >= 0){ res[j] = "w"; pool.splice(k, 1); }
+  }
+  return res;
+}
+
+function pegHtml(v, big){
+  var p = PALETTE[v];
+  return '<div class="peg" style="background:' + p.c + '">' + (cfg.sym ? p.s : "") + "</div>";
+}
+
+function render(){
+  var rows = document.getElementById("rows");
+  rows.innerHTML = "";
+  for (var r = 0; r < cfg.tries; r++){
+    var row = document.createElement("div");
+    var isCur = !over && r === guesses.length;
+    row.className = "mrow" + (isCur ? " current" : "");
+    var per = r < guesses.length && cfg.fbMode === "direkt" ? feedbackPer(guesses[r].guess) : null;
+    var html = '<span class="num">' + (r + 1) + "</span>" + '<div class="pegs">';
+    for (var i = 0; i < cfg.len; i++){
+      if (r < guesses.length){
+        if (per) html += '<div class="pegwrap">' + pegHtml(guesses[r].guess[i]) +
+          '<i class="mini' + (per[i] === "b" ? " b" : per[i] === "w" ? " w" : "") + '"></i></div>';
+        else html += pegHtml(guesses[r].guess[i]);
+      }
+      else if (isCur && i < current.length)
+        html += '<button class="peg" data-slot="' + i + '" style="background:' + PALETTE[current[i]].c + '" title="Entfernen">' + (cfg.sym ? PALETTE[current[i]].s : "") + "</button>";
+      else html += '<div class="peg empty"></div>';
+    }
+    html += "</div>";
+    html += '<div class="fb">';
+    if (r < guesses.length && cfg.fbMode !== "direkt"){
+      var fb = guesses[r].fb;
+      for (var b = 0; b < fb.black; b++) html += '<i class="black"></i>';
+      for (var w = 0; w < fb.white; w++) html += '<i class="white"></i>';
+    }
+    html += "</div>";
+    row.innerHTML = html;
+    rows.appendChild(row);
+  }
+  /* Klick auf gesetzten Stein entfernt ihn */
+  rows.querySelectorAll("[data-slot]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      current.splice(+btn.dataset.slot, 1);
+      render();
+    });
+  });
+  /* Palette */
+  var pal = document.getElementById("palette");
+  pal.innerHTML = "";
+  for (var p = 0; p < cfg.colors; p++){
+    (function(p){
+      var b = document.createElement("button");
+      b.className = "peg";
+      b.style.background = PALETTE[p].c;
+      b.textContent = cfg.sym ? PALETTE[p].s : "";
+      b.setAttribute("aria-label", "Farbe " + (p + 1));
+      b.addEventListener("click", function(){
+        if (over || current.length >= cfg.len) return;
+        if (!cfg.dup && current.indexOf(p) >= 0) return;
+        current.push(p);
+        render();
+      });
+      pal.appendChild(b);
+    })(p);
+  }
+  document.getElementById("btn-check").disabled = over || current.length !== cfg.len;
+  document.getElementById("h-tries").textContent = guesses.length + " / " + cfg.tries;
+  document.getElementById("h-streak").textContent = streak;
+  /* Aktuelle Zeile ins Bild scrollen */
+  var cur = rows.querySelector(".mrow.current");
+  if (cur) cur.scrollIntoView({block:"nearest"});
+}
+
+function check(){
+  if (over || current.length !== cfg.len) return;
+  var fb = feedback(current);
+  guesses.push({guess:current.slice(), fb:fb});
+  current = [];
+  if (fb.black === cfg.len){
+    over = true;
+    streak++; SG.save("mm-streak", streak);
+    showResult("🎉 Geknackt!", "Du hast den Code in " + guesses.length +
+      (guesses.length === 1 ? " Versuch" : " Versuchen") + " gefunden.");
+  } else if (guesses.length >= cfg.tries){
+    over = true;
+    streak = 0; SG.save("mm-streak", streak);
+    showResult("😔 Nicht geschafft", "Das war der geheime Code:");
+  }
+  render();
+}
+
+function showResult(title, text){
+  document.getElementById("r-title").textContent = title;
+  document.getElementById("r-text").textContent = text;
+  document.getElementById("r-code").innerHTML = code.map(function(v){ return pegHtml(v); }).join("");
+  setTimeout(function(){ SG.open("ov-result"); }, 400);
+}
+
+document.getElementById("btn-check").addEventListener("click", check);
+document.getElementById("btn-clear").addEventListener("click", function(){ current = []; render(); });
+
+/* Einstellungen */
+["s-len","s-colors","s-tries","s-fb"].forEach(function(id){ SG.seg(document.getElementById(id)); });
+document.getElementById("btn-settings").addEventListener("click", function(){
+  SG.segSet(document.getElementById("s-len"), cfg.len);
+  SG.segSet(document.getElementById("s-colors"), cfg.colors);
+  SG.segSet(document.getElementById("s-tries"), cfg.tries);
+  SG.segSet(document.getElementById("s-fb"), cfg.fbMode);
+  document.getElementById("c-dup").checked = cfg.dup;
+  document.getElementById("c-sym").checked = cfg.sym;
+  SG.open("ov-settings");
+});
+document.getElementById("btn-apply").addEventListener("click", function(){
+  cfg = {
+    len: +SG.segVal(document.getElementById("s-len")),
+    colors: +SG.segVal(document.getElementById("s-colors")),
+    tries: +SG.segVal(document.getElementById("s-tries")),
+    dup: document.getElementById("c-dup").checked,
+    sym: document.getElementById("c-sym").checked,
+    fbMode: SG.segVal(document.getElementById("s-fb"))
+  };
+  SG.save("mm-cfg", cfg);
+  SG.close("ov-settings");
+  newGame();
+});
+document.getElementById("btn-new").addEventListener("click", newGame);
+
+newGame();
+</script>
+</body>
+</html>
