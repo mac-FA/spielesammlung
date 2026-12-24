@@ -3,48 +3,47 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fffdf9">
 <title>Türme von Hanoi – Spielesammlung</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗼</text></svg>">
+<link rel="icon" type="image/svg+xml" href="../bilder/hanoi.svg">
 <link rel="stylesheet" href="../css/common.css">
 <script src="../js/common.js"></script>
 <style>
-#towers{
-  display:flex;gap:12px;justify-content:center;align-items:flex-end;
-  width:min(94vw, 760px);margin:0 auto;
+#towers{position:relative;display:grid;grid-template-columns:repeat(3,1fr);width:min(94vw,820px);height:min(46vh,370px);min-height:250px;padding:0 1% 30px}
+#towers::after{
+  content:"";position:absolute;left:0;right:0;bottom:0;height:30px;border-radius:9px;z-index:0;
+  background:url(../bilder/holz.svg),var(--holz);box-shadow:var(--brettschatten),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -2px 0 rgba(0,0,0,.25);
 }
-.tower{
-  flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;
-  gap:5px;min-height:300px;padding:10px 4px 14px;border:none;cursor:pointer;
-  background:var(--surface);border:1px solid var(--border);border-radius:14px;
-  position:relative;
-}
+.tower{position:relative;display:flex;flex-direction:column-reverse;align-items:center;justify-content:flex-start;padding:0;border-radius:14px 14px 0 0;transition:background-color .2s}
 .tower::before{ /* Stab */
-  content:"";position:absolute;bottom:14px;top:26px;width:10px;border-radius:6px;
-  background:var(--surface2);border:1px solid var(--border);
+  content:"";position:absolute;bottom:0;left:calc(50% - 7px);width:14px;height:86%;border-radius:7px 7px 0 0;
+  background:linear-gradient(90deg,#c89a66,#9a6b3e 55%,#6f4823);box-shadow:0 2px 4px rgba(50,30,10,.3);
 }
-.tower.sel{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
-.tower .label{position:absolute;top:4px;color:var(--muted);font-weight:700;font-size:.9rem}
+.tower.sel{background:var(--accent-soft)}
+.tower.nein{animation:kopfschuetteln .35s}
+@keyframes kopfschuetteln{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@media (hover:hover){.tower:hover:not(.sel){background:rgba(120,150,130,.13)}}
 .disc{
-  height:30px;border-radius:8px;position:relative;z-index:1;
-  display:flex;align-items:center;justify-content:center;
-  color:#fff;font-weight:800;font-size:.95rem;
-  border:1px solid rgba(0,0,0,.2);
+  position:relative;z-index:1;flex:none;height:min(calc(74%/var(--d)),44px);width:calc(34% + 60%*var(--v));margin-top:2px;border-radius:999px;
+  display:flex;align-items:center;justify-content:center;font:700 clamp(.85rem,2.2vh,1.15rem)/1 var(--serif);color:#fff;font-variant-numeric:lining-nums;
+  background:linear-gradient(var(--a),var(--b));box-shadow:0 3px 5px rgba(30,20,5,.35),inset 0 1px 0 rgba(255,255,255,.5),inset 0 -3px 4px rgba(0,0,0,.18);
+  transition:transform .2s var(--sanft);
 }
-.disc.lifted{transform:translateY(-14px);box-shadow:0 6px 14px rgba(0,0,0,.3)}
-@media (max-width:600px){ .tower{min-height:240px} .disc{height:26px} }
+.lifted{transform:translateY(-16px)}
+#schilder{display:grid;grid-template-columns:repeat(3,1fr);width:min(94vw,820px);text-align:center;color:var(--muted);font-weight:600;margin-top:-6px}
 </style>
 </head>
 <body>
 
 <header class="topbar">
-  <a class="icon-btn" href="../index.html" title="Zur Übersicht">🏠</a>
-  <h1><span>🗼</span> Türme von Hanoi</h1>
+  <a class="icon-btn ic-heim" href="../index.html" title="Zur Spielesammlung"></a>
+  <h1><img src="../bilder/hanoi.svg" alt="" width="38" height="38"><span>Türme von Hanoi</span></h1>
   <div class="actions">
-    <button class="icon-btn" id="btn-undo" title="Zug zurücknehmen">↩️</button>
-    <button class="icon-btn" id="btn-new" title="Neu starten">🔄</button>
-    <button class="icon-btn" id="btn-settings" title="Einstellungen">⚙️</button>
-    <button class="icon-btn" id="btn-theme" title="Hell/Dunkel">🌙</button>
-    <button class="icon-btn" id="btn-fs" title="Vollbild">⛶</button>
+    <button class="icon-btn ic-zurueck" id="btn-undo" title="Zug zurücknehmen"></button>
+    <button class="icon-btn ic-neu" id="btn-new" title="Neues Spiel"></button>
+    <button class="icon-btn ic-einst" id="btn-settings" title="Einstellungen"></button>
+    <button class="icon-btn ic-mond" id="btn-theme" title="Hell/Dunkel umschalten"></button>
+    <button class="icon-btn ic-voll" id="btn-fs" title="Vollbild an/aus"></button>
   </div>
 </header>
 
@@ -55,17 +54,16 @@
     <div class="stat"><b id="h-best">–</b><span>Bestwert</span></div>
   </div>
   <div id="towers"></div>
-  <p style="color:var(--muted);font-size:.9rem;text-align:center;margin:0;max-width:50ch">
-    Bringe den ganzen Turm auf den rechten Stab. Es darf nie eine größere auf einer
-    kleineren Scheibe liegen. Klicke erst den Start-, dann den Zielstab
-    (oder Tasten 1, 2, 3).
-  </p>
+  <div id="schilder"><span>1</span><span>2</span><span>3 · Ziel</span></div>
+  <p class="hinweis">Bringe den ganzen Turm auf den rechten Stab. Tippe erst den Stab an, von dem
+  du nimmst, dann den, auf den die Scheibe soll.</p>
   <details class="rules">
-    <summary>📖 Spielregeln</summary>
+    <summary><i class="ic ic-buch"></i>Spielregeln</summary>
     <p>Versetze den kompletten Turm vom linken auf den <b>rechten Stab</b>. Pro Zug
     wandert die oberste Scheibe eines Stapels auf einen anderen Stab – sie darf dabei
-    <b>nie auf einer kleineren Scheibe</b> landen.</p>
-    <p>Das Minimum beträgt 2ⁿ−1 Züge (bei 4 Scheiben also 15). Tipp: Die kleinste
+    <b>nie auf einer kleineren Scheibe</b> landen. Mit der Tastatur gehen auch die Tasten 1, 2 und 3.</p>
+    <p>Bei 3 Scheiben sind mindestens 7 Züge nötig, bei 4 schon 15 – mit jeder weiteren gut doppelt so viele.
+    Tipp: Die kleinste
     Scheibe wandert immer im gleichen Kreis – bei gerader Scheibenzahl jeden zweiten
     Zug nach rechts, bei ungerader nach links – und zwischendurch gibt es stets nur
     einen weiteren erlaubten Zug.</p>
@@ -75,144 +73,116 @@
 <div class="overlay" id="ov-settings" data-dismiss>
   <div class="panel">
     <h2>Einstellungen</h2>
-    <div class="field"><label>Anzahl Scheiben</label>
-      <div class="seg" id="s-discs">
-        <button data-value="3">3</button>
-        <button data-value="4" class="active">4</button>
-        <button data-value="5">5</button>
-        <button data-value="6">6</button>
-        <button data-value="7">7</button>
-        <button data-value="8">8</button>
+    <div class="field"><span class="titel">Anzahl Scheiben</span>
+      <div class="seg" data-cfg="discs">
+        <button data-value="3">3</button><button data-value="4">4</button><button data-value="5">5</button>
+        <button data-value="6">6</button><button data-value="7">7</button><button data-value="8">8</button>
       </div>
       <small>3 Scheiben brauchen mindestens 7 Züge, 8 Scheiben schon 255.</small>
     </div>
     <div class="panel-buttons">
-      <button class="btn" onclick="SG.close('ov-settings')">Schließen</button>
+      <button class="btn" data-zu>Schließen</button>
       <button class="btn primary" id="btn-apply">Neu starten</button>
     </div>
   </div>
 </div>
 
-<div class="overlay" id="ov-result">
+<div class="overlay" id="ov-result" data-dismiss>
   <div class="panel result">
     <div class="big" id="r-title"></div>
     <p id="r-text"></p>
-    <div class="panel-buttons" style="justify-content:center">
-      <button class="btn primary" onclick="SG.close('ov-result');newGame()">Nochmal</button>
+    <div class="panel-buttons">
+      <button class="btn" data-zu>Ansehen</button>
+      <button class="btn primary" id="btn-nochmal" data-zu>Nochmal</button>
     </div>
   </div>
 </div>
 
 <script>
 "use strict";
-var cfg = SG.load("hanoi-cfg", {discs:4});
-var towers, moves, selected, over, undoStack;
-var COLORS = ["#2f6f64","#3d7a9e","#8a5fa3","#b0653d","#3d8a4e","#b8433a","#8a8a2f","#5b4fa3"];
-var towersEl = document.getElementById("towers");
+var FARBEN = [["#e9bd62","#c18f2d"],["#dc9155","#b0632a"],["#cd6c55","#9c3f2c"],["#a85a70","#793449"],["#7f6399","#553c70"],["#5479ab","#335382"],["#439088","#25645d"],["#55905f","#32653c"]];
+var cfg = SG.einstellungen("hanoi-cfg", {discs:4}, newGame);
+var towers, selected, over, undoStack; /* towers[t]: Scheiben von unten nach oben */
+var towersEl = SG.id("towers"), scheiben = [];
+
+for (var k = 0; k < 3; k++) towersEl.insertAdjacentHTML("beforeend", '<button class="tower" data-t="' + k + '"></button>');
 
 function newGame(){
-  towers = [[], [], []];
-  for (var i = cfg.discs; i >= 1; i--) towers[0].push(i);
-  moves = 0; selected = -1; over = false; undoStack = [];
+  SG.stopp(); SG.close("ov-result");
+  towers = [[], [], []]; scheiben = [];
+  towersEl.style.setProperty("--d", cfg.discs);
+  SG.$$(".disc").forEach(function(d){ d.remove(); });
+  for (var i = cfg.discs; i >= 1; i--){
+    var el = document.createElement("span");
+    el.className = "disc"; el.textContent = i;
+    el.style.cssText = "--v:" + (cfg.discs > 1 ? (i - 1) / (cfg.discs - 1) : 1) + ";--a:" + FARBEN[i - 1][0] + ";--b:" + FARBEN[i - 1][1];
+    scheiben[i] = el; towers[0].push(i);
+    towersEl.children[0].appendChild(el);
+  }
+  selected = -1; over = false; undoStack = [];
   render();
 }
-
 function minMoves(){ return Math.pow(2, cfg.discs) - 1; }
+function oben(t){ return towers[t][towers[t].length - 1]; }
 
 function onTower(t){
   if (over) return;
-  if (selected < 0){
-    if (towers[t].length) { selected = t; render(); }
+  if (selected < 0){ if (towers[t].length) selected = t; return render(); }
+  if (selected === t){ selected = -1; return render(); }
+  if (oben(t) < oben(selected)){ /* nicht erlaubt */
+    var el = towersEl.children[t];
+    el.classList.remove("nein"); void el.offsetWidth; el.classList.add("nein");
     return;
   }
-  if (selected === t){ selected = -1; render(); return; }
-  var disc = towers[selected][towers[selected].length - 1];
-  var top = towers[t][towers[t].length - 1];
-  if (top !== undefined && top < disc){
-    /* Unerlaubt: kurz aufblinken */
-    towersEl.children[t].animate(
-      [{boxShadow:"0 0 0 3px var(--danger)"}, {boxShadow:"none"}], {duration:400});
-    return;
-  }
-  undoStack.push({from:selected, to:t});
-  towers[t].push(towers[selected].pop());
-  moves++;
-  selected = -1;
-  render();
-  checkWin();
+  undoStack.push([selected, t]);
+  trage(selected, t);
+  if (towers[2].length === cfg.discs) finish();
 }
-
+/* Scheibe anheben, hinüber, absenken */
+function trage(von, nach){
+  var d = towers[von].pop(), el = scheiben[d], a = el.getBoundingClientRect();
+  towers[nach].push(d);
+  selected = -1;
+  towersEl.children[nach].appendChild(el);
+  render();
+  var b = el.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top, hoch = towersEl.getBoundingClientRect().top - b.top - 6;
+  el.style.zIndex = 5;
+  var an = SG.animiere(el, [
+    {transform:"translate(" + dx + "px," + dy + "px)", easing:"ease-out"},
+    {transform:"translate(" + dx + "px," + hoch + "px)", offset:.3, easing:"ease-in-out"},
+    {transform:"translate(0," + hoch + "px)", offset:.68, easing:"ease-in"},
+    {transform:"none"}], 460, {easing:"linear"});
+  if (an) an.onfinish = an.oncancel = function(){ el.style.zIndex = ""; }; else el.style.zIndex = "";
+}
 function undoMove(){
   if (over || !undoStack.length) return;
   var m = undoStack.pop();
-  towers[m.from].push(towers[m.to].pop());
-  moves = Math.max(0, moves - 1);
-  selected = -1;
-  render();
+  trage(m[1], m[0]);
 }
-
 function render(){
-  towersEl.innerHTML = "";
-  var maxW = Math.min(window.innerWidth * 0.94, 760) / 3 - 20;
   for (var t = 0; t < 3; t++){
-    (function(t){
-      var tw = document.createElement("button");
-      tw.className = "tower" + (selected === t ? " sel" : "");
-      tw.setAttribute("aria-label", "Stab " + (t + 1));
-      tw.innerHTML = '<span class="label">' + (t + 1) + (t === 2 ? " · Ziel" : "") + "</span>";
-      towers[t].forEach(function(d, i){
-        var el = document.createElement("div");
-        var isTop = i === towers[t].length - 1;
-        el.className = "disc" + (selected === t && isTop ? " lifted" : "");
-        el.style.width = Math.round(maxW * (0.35 + 0.65 * d / cfg.discs)) + "px";
-        el.style.background = COLORS[(d - 1) % COLORS.length];
-        el.textContent = d;
-        tw.insertBefore(el, tw.children[1] || null);
-      });
-      tw.addEventListener("click", function(){ onTower(t); });
-      towersEl.appendChild(tw);
-    })(t);
+    towersEl.children[t].classList.toggle("sel", t === selected);
+    towersEl.children[t].setAttribute("aria-label", "Stab " + (t + 1) + ": " + (towers[t].length ? "Scheiben " + towers[t].join(", ") : "leer"));
   }
-  document.getElementById("h-moves").textContent = moves;
-  document.getElementById("h-min").textContent = minMoves();
+  for (var d = 1; d <= cfg.discs; d++) scheiben[d].classList.toggle("lifted", selected >= 0 && oben(selected) === d);
   var best = SG.load("hanoi-best-" + cfg.discs, null);
-  document.getElementById("h-best").textContent = best === null ? "–" : best;
+  SG.text("h-moves", undoStack.length);
+  SG.text("h-min", minMoves());
+  SG.text("h-best", best === null ? "–" : best);
+  SG.id("btn-undo").disabled = over || !undoStack.length;
 }
-
-function checkWin(){
-  if (towers[2].length !== cfg.discs) return;
+function finish(){
   over = true;
-  var key = "hanoi-best-" + cfg.discs, best = SG.load(key, null);
-  var isBest = best === null || moves < best;
-  if (isBest) SG.save(key, moves);
-  var perfect = moves === minMoves();
-  document.getElementById("r-title").textContent = perfect ? "🏆 Perfekt gelöst!" : "🎉 Geschafft!";
-  document.getElementById("r-text").textContent =
-    moves + " Züge (Minimum: " + minMoves() + ")" +
-    (perfect ? " – besser geht es nicht!" : isBest ? " – neuer Bestwert!" : "");
-  setTimeout(function(){ SG.open("ov-result"); }, 400);
+  var z = undoStack.length, perfekt = z === minMoves(), neu = SG.bestwert("hanoi-best-" + cfg.discs, z, function(a, b){ return a < b; });
+  render();
+  SG.ergebnis("sieg", perfekt ? "Perfekt gelöst!" : "Geschafft!", z + " Züge (Minimum: " + minMoves() + ")" +
+    (perfekt ? " – besser geht es nicht!" : neu ? " – neuer Bestwert!" : ""), 1100);
 }
-
-document.addEventListener("keydown", function(e){
-  if (document.querySelector(".overlay.open")) return;
-  if (e.key === "1" || e.key === "2" || e.key === "3") onTower(+e.key - 1);
-});
-window.addEventListener("resize", render);
-
-SG.seg(document.getElementById("s-discs"));
-document.getElementById("btn-settings").addEventListener("click", function(){
-  SG.segSet(document.getElementById("s-discs"), cfg.discs);
-  SG.open("ov-settings");
-});
-document.getElementById("btn-apply").addEventListener("click", function(){
-  cfg = {discs:+SG.segVal(document.getElementById("s-discs"))};
-  SG.save("hanoi-cfg", cfg);
-  SG.close("ov-settings");
-  newGame();
-});
-document.getElementById("btn-new").addEventListener("click", newGame);
-document.getElementById("btn-undo").addEventListener("click", undoMove);
-
+towersEl.addEventListener("click", function(e){ var t = e.target.closest(".tower"); if (t) onTower(+t.dataset.t); });
+document.addEventListener("keydown", function(e){ if (!SG.offen() && e.key >= "1" && e.key <= "3") onTower(+e.key - 1); });
+SG.id("btn-new").addEventListener("click", newGame);
+SG.id("btn-nochmal").addEventListener("click", newGame);
+SG.id("btn-undo").addEventListener("click", undoMove);
 newGame();
 </script>
 </body>

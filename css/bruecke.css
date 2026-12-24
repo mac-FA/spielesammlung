@@ -1,0 +1,125 @@
+/* Heimknopf der Spielesammlung in den eigenständigen Spielen – passt sich deren Farben an */
+a.sg-heim{color:inherit;text-decoration:none;cursor:pointer}
+a.sg-heim svg{
+  width:22px;height:22px;flex:none;
+  fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;
+}
+a.sg-heim:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+a.sg-heim.sg-rund{
+  display:inline-flex;align-items:center;justify-content:center;flex:none;
+  width:44px;height:44px;border-radius:50%;
+  border:1px solid currentColor;opacity:.8;transition:opacity .15s;
+}
+a.sg-heim.sg-rund:hover{opacity:1}
+a.sg-heim.sg-zeile{
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  min-height:44px;margin-top:12px;opacity:.8;font-size:15px;transition:opacity .15s;
+}
+a.sg-heim.sg-zeile:hover{opacity:1;text-decoration:underline}
+a.sg-heim.sg-inline{
+  display:inline-flex;align-items:center;gap:8px;
+}
+a.sg-heim.rules-fab.sg-links{
+  right:auto;left:12px;color:#fff;
+  display:inline-flex;align-items:center;gap:8px;
+}
+[data-spiel="rummy"] a.sg-heim.sg-rund{color:#c9a35c}
+
+/* ===== Kleine Anpassungen, damit die Spiele in die Sammlung passen =====
+   Die Originale bleiben unberührt; alles hier gilt nur für die Kopien. */
+
+/* Solitaire: helle Fassung bleibt grüner Filz mit heller, gut lesbarer Schrift */
+html[data-spiel="solitaire"] [data-theme="light"]{
+  --felt:#38866a;--felt-2:#2c7057;--bg:#256650;--bg-2:#1b4f3d;
+  --ink:#fffaf0;--ink-soft:#e6eee4;--ink-muted:#c3d3c8;
+  --slot-bg:rgba(255,255,255,.08);--slot-border:rgba(255,255,255,.3);
+  --bar-bg:rgba(0,0,0,.2);--bar-border:rgba(255,255,255,.12);
+  --btn-bg:rgba(255,255,255,.14);--btn-bg-hover:rgba(255,255,255,.22);--btn-border:rgba(255,255,255,.22);
+}
+html[data-spiel="solitaire"] a.sg-heim.sg-inline{
+  padding:10px 16px;border:1px solid var(--btn-border);border-radius:999px;background:var(--btn-bg);color:inherit;
+}
+
+/* Backgammon: Auswahlfelder im Dunkeln lesbar, Karte läuft am Handy nicht über */
+html[data-spiel="backgammon"].dark .form-row select{background:#1c1612;color:var(--text)}
+html[data-spiel="backgammon"] .form-row select{min-width:0;max-width:100%}
+@media (max-width:480px){
+  html[data-spiel="backgammon"] #screen-start .card{padding:28px 20px}
+  html[data-spiel="backgammon"] .form-row:not(.checkbox){flex-wrap:wrap}
+  html[data-spiel="backgammon"] .form-row:not(.checkbox) label{flex-basis:100%}
+}
+
+/* Gehirnjogging: Titel hat am Handy neben dem Heimknopf Platz */
+@media (max-width:480px){
+  html[data-spiel="gehirnjogging"] .topbar{gap:8px;padding:10px}
+  html[data-spiel="gehirnjogging"] .topbar h1{gap:6px;font-size:1rem}
+  html[data-spiel="gehirnjogging"] a.sg-heim ~ h1 > span:first-child{display:none}
+}
+
+/* Parzelle und Dorfwacht haben von Haus aus nur eine helle Fassung */
+html.sammlung-dunkel[data-spiel="parzelle"]{
+  color-scheme:dark;
+  --bg:#191a17;--panel:#262822;--ink:#ece6d8;--muted:#aaa393;--cell:#34362e;--cell-rand:#454739;--akzent:#dd8a62;
+}
+html.sammlung-dunkel[data-spiel="parzelle"] .tab.aktiv{background:var(--akzent);color:#23140c}
+html.sammlung-dunkel[data-spiel="parzelle"] .karte .haupt{color:#23140c}
+html.sammlung-dunkel[data-spiel="parzelle"] .popup:not(.stark){background:rgba(38,40,34,.95)}
+html.sammlung-dunkel[data-spiel="dorfwacht"]{
+  color-scheme:dark;
+  --bg:#1b1814;--ink:#efe5d2;--panel:#2a251e;--brown:#8f7252;--brown-dark:#c3a27a;
+}
+html.sammlung-dunkel[data-spiel="dorfwacht"] body{background-image:none}
+html.sammlung-dunkel[data-spiel="dorfwacht"] :is(.tagline,.squad-desc,.diff-btn small){color:#b9aa91}
+html.sammlung-dunkel[data-spiel="dorfwacht"] :is(.squad-card,.diff-btn,#hud){border-color:#4a4033;color:var(--ink)}
+html.sammlung-dunkel[data-spiel="dorfwacht"] :is(.squad-card,.diff-btn).sel{border-color:var(--brown-dark)}
+html.sammlung-dunkel[data-spiel="dorfwacht"] .btn:hover:not(:disabled):not(.primary):not(.confirm){background:#383127}
+html.sammlung-dunkel[data-spiel="dorfwacht"] .btn.primary:hover:not(:disabled){background:#7c6144}
+
+/* Balatra: Kopfzeile bricht um; am Handy steht die Seitenleiste oben statt daneben */
+html[data-spiel="balatra"] .side-top{flex-wrap:wrap;gap:6px}
+html[data-spiel="balatra"] a.sg-heim svg{width:20px;height:20px}
+@media (max-width:760px){
+  html[data-spiel="balatra"] body{overflow:auto}
+  html[data-spiel="balatra"] #app{flex-direction:column;height:auto;min-height:100vh}
+  html[data-spiel="balatra"] #sidebar{
+    width:100%;min-width:0;padding:8px 10px;overflow:visible;box-shadow:0 4px 14px rgba(0,0,0,.35);
+    display:grid;grid-template-columns:1fr 1fr;gap:6px;
+  }
+  html[data-spiel="balatra"] .side-top{grid-column:1/-1;flex-wrap:nowrap;padding-right:50px}
+  html[data-spiel="balatra"] .logo{font-size:19px;letter-spacing:2px}
+  html[data-spiel="balatra"] .blind-box,html[data-spiel="balatra"] .score-box{padding:6px 8px;border-width:0}
+  html[data-spiel="balatra"] .blind-name{font-size:15px}
+  html[data-spiel="balatra"] .boss-desc{min-height:0}
+  html[data-spiel="balatra"] .target-row{margin-top:2px}
+  html[data-spiel="balatra"] .target{font-size:19px;line-height:1.15}
+  html[data-spiel="balatra"] .score-box{display:flex;flex-direction:column;justify-content:center}
+  html[data-spiel="balatra"] .round-score{font-size:24px;line-height:1.15}
+  html[data-spiel="balatra"] .playbox{grid-column:1/-1;min-height:0;padding:6px 8px;display:flex;align-items:center;justify-content:center;gap:10px}
+  html[data-spiel="balatra"] .playbox .chips-mult{margin-top:0}
+  html[data-spiel="balatra"] .playbox :is(.hand-name,.score-total){font-size:14px;min-height:0;margin:0}
+  html[data-spiel="balatra"] .playbox :is(.chips-c,.mult-c){font-size:16px;min-width:44px;padding:3px 8px}
+  html[data-spiel="balatra"] .counter{padding:4px}
+  html[data-spiel="balatra"] .counter b{font-size:16px}
+  html[data-spiel="balatra"] .counter .label{font-size:9px;letter-spacing:0}
+  html[data-spiel="balatra"] #btn-hand-levels{grid-column:1/-1;padding:7px}
+  html[data-spiel="balatra"] #btn-help{top:7px;right:8px;width:38px;height:38px}
+  html[data-spiel="balatra"] #table{padding:10px 6px 14px;gap:10px;justify-content:flex-start}
+  html[data-spiel="balatra"] #jokers{gap:5px;min-height:0;width:100%;justify-content:center}
+  html[data-spiel="balatra"] #jokers .joker{flex:1 1 0;min-width:0;max-width:92px;height:104px;padding:5px 3px;overflow:hidden}
+  html[data-spiel="balatra"] #jokers .joker.empty{height:44px}
+  html[data-spiel="balatra"] #jokers .joker-name{font-size:10px}
+  html[data-spiel="balatra"] #jokers .joker-desc{font-size:9px}
+  html[data-spiel="balatra"] .played-row{gap:6px;min-height:96px}
+  html[data-spiel="balatra"] .card{width:66px;height:92px}
+  html[data-spiel="balatra"] .hand-row{flex-wrap:wrap;justify-content:center;gap:16px 8px;min-height:216px;max-width:312px;padding-top:12px}
+  html[data-spiel="balatra"] .hand-row .card.selected{transform:translateY(-12px)}
+  html[data-spiel="balatra"] #controls{flex-wrap:wrap;justify-content:center;gap:10px}
+  html[data-spiel="balatra"] #overlay .panel{padding:18px 14px;max-width:calc(100vw - 16px)}
+  html[data-spiel="balatra"] :is(.blind-row,.shop-items){flex-wrap:wrap;justify-content:center}
+  html[data-spiel="balatra"] .blind-cell{width:100%;padding:10px}
+  html[data-spiel="balatra"] :is(.cash-lines,.hand-levels){min-width:0}
+}
+
+/* Größere Trefferfläche für den Heimweg, wo das Spiel nur kleine Knöpfe hat */
+.sg-heim:not(.sg-links){position:relative}
+.sg-heim:not(.sg-links)::after{content:"";position:absolute;inset:-8px -4px}

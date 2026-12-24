@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8"/>
+<link rel="stylesheet" href="../../css/bruecke.css">
+<script src="../../js/bruecke.js" data-spiel="parzelle"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Parzelle · Schrebergarten-Legespiel</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='13' height='13' rx='3' fill='%237fb069'/%3E%3Crect x='17' y='2' width='13' height='13' rx='3' fill='%23d96a8b'/%3E%3Crect x='2' y='17' width='13' height='13' rx='3' fill='%235b9fd4'/%3E%3Crect x='17' y='17' width='13' height='13' rx='3' fill='%23d9b45f'/%3E%3C/svg%3E"/>
+<link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="titel">
+      <h1>Parzelle</h1>
+      <p class="untertitel">Schrebergarten-Legespiel</p>
+    </div>
+    <nav id="modus-tabs">
+      <button id="tab-frei" class="tab aktiv">Freies Spiel</button>
+      <button id="tab-taeglich" class="tab">Tagesgarten</button>
+    </nav>
+    <div class="punkte-panel">
+      <div class="anzeige"><span id="punkte">0</span><label>Punkte</label></div>
+      <div class="anzeige"><span id="rekord">–</span><label>Rekord</label></div>
+    </div>
+  </header>
+
+  <main>
+    <div id="brett-bereich">
+      <div id="brett"></div>
+      <div id="popups"></div>
+    </div>
+
+    <aside id="seite">
+      <div id="hinweis">Wähle ein Plättchen.</div>
+      <div id="markt"></div>
+      <div id="werkzeuge">
+        <button id="btn-drehen" title="Taste R">⟳ Drehen</button>
+        <button id="btn-spiegeln" title="Taste F">⇋ Spiegeln</button>
+        <button id="btn-mischen" title="Markt austauschen">Mischen ×<span id="mischen-rest">3</span></button>
+        <button id="btn-undo" title="Taste U">↩ Zurück</button>
+      </div>
+      <div id="bilanz">
+        <div class="chip"><b id="b-nachbar">0</b> Nachbarschaft</div>
+        <div class="chip"><b id="b-parzellen">0</b> Parzellen</div>
+        <div class="chip"><b id="b-sammlung">0</b> Sammlung</div>
+        <div class="chip symchip">☀&nbsp;<b id="c-sonne">0</b> ✿&nbsp;<b id="c-bluete">0</b> ⬡&nbsp;<b id="c-wabe">0</b></div>
+      </div>
+      <div id="fuss">
+        <button id="btn-regeln">Regeln</button>
+        <button id="btn-neu">Neues Spiel</button>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div id="overlay-regeln" class="overlay versteckt">
+  <div class="karte">
+    <h2>So wird gegärtnert</h2>
+    <p>Lege Plättchen in deinen Garten und sammle möglichst viele Punkte.</p>
+    <ul class="regeln">
+      <li><b>Zug:</b> Eines von drei Plättchen wählen, mit ⟳/⇋ drehen oder spiegeln, auf freie Felder legen.</li>
+      <li><b>Nachbarschaft:</b> +1 für jede gleichfarbige Zelle, die an das neue Plättchen grenzt.</li>
+      <li><b>Parzellen:</b> Ein volles 3×3-Feld bringt <b>+8</b> – mit höchstens 2 Farben sogar <b>+16</b>.</li>
+      <li><b>Sammlung:</b> Jedes komplette Set aus ☀ + ✿ + ⬡ bringt <b>+7</b>.</li>
+      <li><b>Mischen:</b> Dreimal pro Spiel darfst du den Markt austauschen.</li>
+      <li><b>Ende:</b> Wenn kein Plättchen mehr passt. Jede leere Zelle kostet <b>−1</b>.</li>
+    </ul>
+    <div class="farben-legende">
+      <span><i class="punkt f-blumen"></i>Blumen</span>
+      <span><i class="punkt f-gemuese"></i>Gemüse</span>
+      <span><i class="punkt f-wasser"></i>Wasser</span>
+      <span><i class="punkt f-wege"></i>Wege</span>
+      <span><i class="punkt f-baeume"></i>Bäume</span>
+    </div>
+    <p class="klein">Tastatur: <b>1/2/3</b> wählen · <b>R</b> drehen · <b>F</b> spiegeln · <b>U</b> zurück · Rechtsklick aufs Brett dreht.</p>
+    <button id="btn-regeln-zu" class="haupt">Los geht’s</button>
+  </div>
+</div>
+
+<div id="overlay-ende" class="overlay versteckt">
+  <div class="karte">
+    <h2>Feierabend im Garten</h2>
+    <table id="ende-tabelle">
+      <tr><td>Nachbarschaft</td><td id="e-nachbar">0</td></tr>
+      <tr><td>Parzellen</td><td id="e-parzellen">0</td></tr>
+      <tr><td>Sammlung</td><td id="e-sammlung">0</td></tr>
+      <tr><td>Lücken</td><td id="e-luecken">0</td></tr>
+      <tr class="gesamt"><td>Gesamt</td><td id="e-gesamt">0</td></tr>
+    </table>
+    <p id="ende-rekord"></p>
+    <div class="knopfreihe">
+      <button id="btn-nochmal" class="haupt">Nochmal</button>
+      <button id="btn-ende-zu">Brett ansehen</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/shapes.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>

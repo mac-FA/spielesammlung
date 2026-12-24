@@ -530,12 +530,3 @@ button.primary:active, button.ghost:active { transform: translateY(1px); }
   box-shadow: 0 0 0 3px var(--accent), var(--card-shadow);
   transform: translateY(-4px);
 }
-
-/* Home-Link zur Spielesammlung (nur in der eingebetteten Kopie) */
-a.ghost.home-link{
-  display:inline-flex;align-items:center;gap:6px;
-  background:var(--btn-bg);color:var(--ink);
-  padding:10px 16px;border-radius:12px;
-  text-decoration:none;font:inherit;font-size:15px;
-}
-a.ghost.home-link:hover{filter:brightness(1.1)}

@@ -3,38 +3,43 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fffdf9">
 <title>Schiebepuzzle – Spielesammlung</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧩</text></svg>">
+<link rel="icon" type="image/svg+xml" href="../bilder/schiebepuzzle.svg">
 <link rel="stylesheet" href="../css/common.css">
 <script src="../js/common.js"></script>
 <style>
 #board{
-  display:grid;gap:8px;margin:0 auto;padding:10px;border-radius:16px;
-  background:var(--surface2);border:1px solid var(--border);
-  width:min(92vw, 460px);
+  --w:min(92vw,470px,calc(100vh - 300px));--g:calc(var(--w)*.012);
+  position:relative;width:var(--w);min-width:270px;aspect-ratio:1;border-radius:16px;padding:calc(var(--w)*.032);
+  background:url(../bilder/holz.svg),var(--holz);box-shadow:var(--brettschatten),inset 0 1px 0 rgba(255,255,255,.28);
 }
+#wanne{position:relative;width:100%;height:100%;border-radius:6px;background:#3b2412;box-shadow:inset 0 3px 9px rgba(0,0,0,.6),0 0 0 2px var(--holz-kante)}
 .ptile{
-  aspect-ratio:1;border:none;border-radius:10px;
-  background:var(--surface);border:1px solid var(--border);
-  font-size:clamp(1.3rem, 8vw, 2.2rem);font-weight:800;
-  display:flex;align-items:center;justify-content:center;
-  font-variant-numeric:tabular-nums;transition:transform .08s;
+  position:absolute;left:0;top:0;width:calc(100%/var(--n));height:calc(100%/var(--n));padding:var(--g);border-radius:0;
+  transform:translate(calc(var(--c)*100%),calc(var(--r)*100%));transition:transform .17s cubic-bezier(.3,.6,.3,1);
 }
-.ptile:not(.blank):hover{transform:scale(1.03)}
-.ptile.correct{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
-.ptile.blank{background:transparent;border:none;cursor:default}
+.ptile b{
+  display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:calc(var(--w)*.017);
+  font:700 calc(var(--w)/var(--n)*.4)/1 var(--serif);font-variant-numeric:lining-nums;color:#5a3a1b;
+  background:linear-gradient(160deg,#f8ebd0,#e2c698);text-shadow:0 1px 0 rgba(255,255,255,.55);
+  box-shadow:0 2px 3px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.7),inset 0 -2px 0 rgba(120,80,30,.28);transition:color .3s;
+}
+.ptile.correct b{color:#1f6355}
+.ptile.correct b::after{content:"";position:absolute;width:14%;height:3px;border-radius:2px;background:#2f8270;margin-top:58%}
+.ptile:focus-visible{outline-offset:-5px}
 </style>
 </head>
 <body>
 
 <header class="topbar">
-  <a class="icon-btn" href="../index.html" title="Zur Übersicht">🏠</a>
-  <h1><span>🧩</span> Schiebepuzzle</h1>
+  <a class="icon-btn ic-heim" href="../index.html" title="Zur Spielesammlung"></a>
+  <h1><img src="../bilder/schiebepuzzle.svg" alt="" width="38" height="38"><span>Schiebepuzzle</span></h1>
   <div class="actions">
-    <button class="icon-btn" id="btn-new" title="Neu mischen">🔄</button>
-    <button class="icon-btn" id="btn-settings" title="Einstellungen">⚙️</button>
-    <button class="icon-btn" id="btn-theme" title="Hell/Dunkel">🌙</button>
-    <button class="icon-btn" id="btn-fs" title="Vollbild">⛶</button>
+    <button class="icon-btn ic-neu" id="btn-new" title="Neues Spiel"></button>
+    <button class="icon-btn ic-einst" id="btn-settings" title="Einstellungen"></button>
+    <button class="icon-btn ic-mond" id="btn-theme" title="Hell/Dunkel umschalten"></button>
+    <button class="icon-btn ic-voll" id="btn-fs" title="Vollbild an/aus"></button>
   </div>
 </header>
 
@@ -44,13 +49,11 @@
     <div class="stat"><b id="h-time">0:00</b><span>Zeit</span></div>
     <div class="stat"><b id="h-best">–</b><span>Beste Züge</span></div>
   </div>
-  <div id="board"></div>
-  <p style="color:var(--muted);font-size:.9rem;text-align:center;margin:0">
-    Bringe die Zahlen in Reihenfolge. Klicke eine Kachel in der Zeile oder Spalte
-    der Lücke – auch mehrere rutschen auf einmal. Pfeiltasten funktionieren ebenfalls.
-  </p>
+  <div id="board"><div id="wanne"></div></div>
+  <p class="hinweis">Tippe eine Kachel in der Zeile oder Spalte der Lücke an –
+  auch mehrere rutschen auf einmal. Die Pfeiltasten gehen ebenfalls.</p>
   <details class="rules">
-    <summary>📖 Spielregeln</summary>
+    <summary><i class="ic ic-buch"></i>Spielregeln</summary>
     <p>Ordne die Zahlen zeilenweise aufsteigend – die 1 nach links oben, die Lücke
     gehört am Ende nach rechts unten. Verschoben wird immer in die Lücke hinein.</p>
     <p>Klickst du eine Kachel in derselben Zeile oder Spalte wie die Lücke, rutschen
@@ -62,156 +65,108 @@
 <div class="overlay" id="ov-settings" data-dismiss>
   <div class="panel">
     <h2>Einstellungen</h2>
-    <div class="field"><label>Feldgröße</label>
-      <div class="seg" id="s-size">
+    <div class="field"><span class="titel">Feldgröße</span>
+      <div class="seg" data-cfg="size">
         <button data-value="3">3 × 3</button>
-        <button data-value="4" class="active">4 × 4</button>
+        <button data-value="4">4 × 4</button>
         <button data-value="5">5 × 5</button>
       </div>
     </div>
     <div class="field"><label for="c-mark">Richtig liegende Kacheln hervorheben</label>
-      <input type="checkbox" id="c-mark" checked>
+      <input type="checkbox" id="c-mark" data-cfg="mark">
     </div>
     <div class="panel-buttons">
-      <button class="btn" onclick="SG.close('ov-settings')">Schließen</button>
+      <button class="btn" data-zu>Schließen</button>
       <button class="btn primary" id="btn-apply">Neu starten</button>
     </div>
   </div>
 </div>
 
-<div class="overlay" id="ov-result">
+<div class="overlay" id="ov-result" data-dismiss>
   <div class="panel result">
-    <div class="big">🎉 Gelöst!</div>
+    <div class="big" id="r-title"></div>
     <p id="r-text"></p>
-    <div class="panel-buttons" style="justify-content:center">
-      <button class="btn primary" onclick="SG.close('ov-result');newGame()">Nochmal</button>
+    <div class="panel-buttons">
+      <button class="btn" data-zu>Ansehen</button>
+      <button class="btn primary" id="btn-nochmal" data-zu>Nochmal</button>
     </div>
   </div>
 </div>
 
 <script>
 "use strict";
-var cfg = SG.load("puzzle-cfg", {size:4, mark:true});
-var n, tiles, moves, started, over, startTime = 0, timerInt = null;
-var boardEl = document.getElementById("board");
+var cfg = SG.einstellungen("puzzle-cfg", {size:4, mark:true}, newGame);
+var n, tiles, moves, over; /* tiles[Platz] = Zahl, 0 = Lücke */
+var uhr = SG.uhr("h-time"), wanne = SG.id("wanne"), els = [];
 
 function newGame(){
+  SG.stopp(); SG.close("ov-result");
   n = cfg.size;
-  tiles = [];
-  for (var i = 1; i < n * n; i++) tiles.push(i);
-  tiles.push(0);
-  shuffleByMoves();
-  moves = 0; started = false; over = false;
-  clearInterval(timerInt);
-  document.getElementById("h-time").textContent = "0:00";
-  render();
+  do mische(); while (geloest());
+  moves = 0; over = false;
+  uhr.neu();
+  aufbau(); render();
 }
-
-function blankIdx(){ return tiles.indexOf(0); }
-
-function shuffleByMoves(){
-  var last = -1;
-  for (var k = 0; k < 400 * n; k++){
-    var b = blankIdx(), r = Math.floor(b / n), c = b % n, opts = [];
-    if (r > 0) opts.push(b - n);
-    if (r < n - 1) opts.push(b + n);
-    if (c > 0) opts.push(b - 1);
-    if (c < n - 1) opts.push(b + 1);
-    opts = opts.filter(function(o){ return o !== last; });
-    var pick = opts[Math.floor(Math.random() * opts.length)];
-    tiles[b] = tiles[pick]; tiles[pick] = 0;
-    last = b;
-  }
+/* Zufällige Anordnung; ist sie unlösbar, macht ein Tausch zweier Kacheln sie lösbar */
+function mische(){
+  var z = [], falsch = 0;
+  for (var i = 1; i < n * n; i++) z.push(i);
+  SG.shuffle(z);
+  z.forEach(function(a, i){ for (var j = i + 1; j < z.length; j++) if (a > z[j]) falsch++; });
+  if (falsch % 2){ var t = z[0]; z[0] = z[1]; z[1] = t; }
+  tiles = z.concat(0);
 }
+function geloest(){ return tiles.every(function(v, i){ return v === (i + 1) % (n * n); }); }
 
-function onTile(i){
-  if (over || tiles[i] === 0) return;
-  var b = blankIdx();
-  var ri = Math.floor(i / n), ci = i % n, rb = Math.floor(b / n), cb = b % n;
-  if (ri !== rb && ci !== cb) return;
-  if (!started){ started = true; startTime = Date.now();
-    timerInt = setInterval(function(){
-      document.getElementById("h-time").textContent = SG.fmtTime((Date.now() - startTime) / 1000);
-    }, 500);
-  }
-  /* Alle Kacheln zwischen Klick und Lücke verschieben */
-  var step = ri === rb ? (ci < cb ? 1 : -1) : (ri < rb ? n : -n);
-  var cur = b;
-  while (cur !== i){
-    var next = cur - step;
-    tiles[cur] = tiles[next];
-    tiles[next] = 0;
-    cur = next;
-    moves++;
-  }
-  render();
-  checkWin();
-}
-
-function moveDir(dr, dc){
-  /* Pfeiltaste: schiebt die Kachel neben der Lücke in Pfeilrichtung */
-  if (over) return;
-  var b = blankIdx(), r = Math.floor(b / n), c = b % n;
-  var sr = r - dr, sc = c - dc; /* Kachel, die in Pfeilrichtung rutscht */
-  if (sr < 0 || sr >= n || sc < 0 || sc >= n) return;
-  onTile(sr * n + sc);
-}
-
-function render(){
-  boardEl.style.gridTemplateColumns = "repeat(" + n + ", 1fr)";
-  boardEl.innerHTML = "";
-  tiles.forEach(function(v, i){
+function aufbau(){
+  wanne.style.setProperty("--n", n);
+  SG.id("board").style.setProperty("--n", n);
+  wanne.innerHTML = ""; els = [];
+  for (var v = 1; v < n * n; v++){
     var b = document.createElement("button");
-    if (v === 0){
-      b.className = "ptile blank";
-      b.disabled = true;
-    } else {
-      b.className = "ptile" + (cfg.mark && v === i + 1 ? " correct" : "");
-      b.textContent = v;
-      b.addEventListener("click", function(){ onTile(i); });
-    }
-    boardEl.appendChild(b);
-  });
-  document.getElementById("h-moves").textContent = moves;
-  var best = SG.load("puzzle-best-" + n, null);
-  document.getElementById("h-best").textContent = best === null ? "–" : best;
+    b.dataset.v = v;
+    b.innerHTML = "<b>" + v + "</b>";
+    wanne.appendChild(b); els[v] = b;
+  }
 }
-
-function checkWin(){
-  for (var i = 0; i < n * n - 1; i++) if (tiles[i] !== i + 1) return;
-  over = true;
-  clearInterval(timerInt);
-  var secs = Math.floor((Date.now() - startTime) / 1000);
-  var key = "puzzle-best-" + n, best = SG.load(key, null);
-  var isBest = best === null || moves < best;
-  if (isBest) SG.save(key, moves);
-  document.getElementById("r-text").textContent =
-    moves + " Züge in " + SG.fmtTime(secs) + (isBest ? " – neuer Bestwert!" : "");
+function onTile(i){
+  if (over) return;
+  var b = tiles.indexOf(0), ri = Math.floor(i / n), ci = i % n, rb = Math.floor(b / n), cb = b % n;
+  if (i === b || (ri !== rb && ci !== cb)) return;
+  if (!uhr.laeuft()) uhr.start();
+  var step = ri === rb ? (ci < cb ? 1 : -1) : (ri < rb ? n : -n);
+  for (; b !== i; b -= step){ tiles[b] = tiles[b - step]; tiles[b - step] = 0; moves++; }
   render();
-  setTimeout(function(){ SG.open("ov-result"); }, 400);
+  if (geloest()) finish();
+}
+function render(){
+  tiles.forEach(function(v, i){
+    if (!v) return;
+    els[v].style.setProperty("--r", Math.floor(i / n)); els[v].style.setProperty("--c", i % n);
+    els[v].className = "ptile" + (cfg.mark && v === i + 1 ? " correct" : "");
+  });
+  SG.text("h-moves", moves);
+  var best = SG.load("puzzle-best-" + n, null);
+  SG.text("h-best", best === null ? "–" : best);
+}
+function finish(){
+  over = true; uhr.stopp();
+  var neu = SG.bestwert("puzzle-best-" + n, moves, function(a, b){ return a < b; });
+  render();
+  SG.ergebnis("sieg", "Gelöst!", moves + " Züge in " + SG.fmtTime(uhr.sekunden()) + (neu ? " – neuer Bestwert!" : ""), 800);
 }
 
+wanne.addEventListener("click", function(e){ var b = e.target.closest(".ptile"); if (b) onTile(tiles.indexOf(+b.dataset.v)); });
 document.addEventListener("keydown", function(e){
-  var map = {ArrowUp:[-1,0], ArrowDown:[1,0], ArrowLeft:[0,-1], ArrowRight:[0,1]};
-  if (!map[e.key] || document.querySelector(".overlay.open")) return;
+  /* Pfeiltaste schiebt die Kachel neben der Lücke in Pfeilrichtung */
+  var d = {ArrowUp:[1,0], ArrowDown:[-1,0], ArrowLeft:[0,1], ArrowRight:[0,-1]}[e.key];
+  if (!d || SG.offen()) return;
   e.preventDefault();
-  moveDir(map[e.key][0], map[e.key][1]);
+  var b = tiles.indexOf(0), r = Math.floor(b / n) + d[0], c = b % n + d[1];
+  if (r >= 0 && r < n && c >= 0 && c < n) onTile(r * n + c);
 });
-
-SG.seg(document.getElementById("s-size"));
-document.getElementById("btn-settings").addEventListener("click", function(){
-  SG.segSet(document.getElementById("s-size"), cfg.size);
-  document.getElementById("c-mark").checked = cfg.mark;
-  SG.open("ov-settings");
-});
-document.getElementById("btn-apply").addEventListener("click", function(){
-  cfg = {size:+SG.segVal(document.getElementById("s-size")), mark:document.getElementById("c-mark").checked};
-  SG.save("puzzle-cfg", cfg);
-  SG.close("ov-settings");
-  newGame();
-});
-document.getElementById("btn-new").addEventListener("click", newGame);
-
+SG.id("btn-new").addEventListener("click", newGame);
+SG.id("btn-nochmal").addEventListener("click", newGame);
 newGame();
 </script>
 </body>

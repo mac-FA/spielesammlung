@@ -3,46 +3,50 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fffdf9">
 <title>Minesweeper – Spielesammlung</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💣</text></svg>">
+<link rel="icon" type="image/svg+xml" href="../bilder/minesweeper.svg">
 <link rel="stylesheet" href="../css/common.css">
 <script src="../js/common.js"></script>
 <style>
-.board-scroll{max-width:100%;overflow:auto;padding-bottom:6px}
+#rolle{max-width:100%;overflow:auto;padding:4px 4px 10px}
 #board{
-  display:grid;gap:2px;margin:0 auto;width:max-content;
-  background:var(--border);border:3px solid var(--border);border-radius:10px;
-  user-select:none;-webkit-user-select:none;
+  display:grid;gap:2px;margin:0 auto;width:max-content;padding:10px;border-radius:14px;
+  background:url(../bilder/holz.svg),var(--holz);box-shadow:0 3px 10px rgba(50,30,10,.25),inset 0 1px 0 rgba(255,255,255,.28);
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
 }
 .cell{
-  width:var(--cs);height:var(--cs);display:flex;align-items:center;justify-content:center;
-  background:var(--surface2);font-weight:800;font-size:calc(var(--cs) * .52);
-  border:none;border-radius:3px;padding:0;font-variant-numeric:tabular-nums;
+  width:var(--cs);height:var(--cs);display:flex;align-items:center;justify-content:center;padding:0;
+  font-weight:700;font-size:calc(var(--cs)*.58);line-height:1;border-radius:4px;font-variant-numeric:tabular-nums;
+  background:linear-gradient(150deg,#8fb8a4,#6f9d88);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(20,60,45,.28);
 }
-.cell:not(.rev):hover{filter:brightness(.94)}
-.cell.rev{background:var(--surface);cursor:default}
-.cell.mine{background:var(--danger);color:#fff}
-.cell.wrong{background:var(--warn)}
-.n1{color:#2e6fb0}.n2{color:#3d7a4e}.n3{color:#b8433a}.n4{color:#5b4fa3}
-.n5{color:#8a5a2b}.n6{color:#2f8a8a}.n7{color:#444}.n8{color:#888}
-[data-theme="dark"] .n1{color:#7fb3e8}[data-theme="dark"] .n2{color:#8fd19e}
-[data-theme="dark"] .n3{color:#f0968a}[data-theme="dark"] .n4{color:#b0a5f0}
-[data-theme="dark"] .n5{color:#d9ae7a}[data-theme="dark"] .n6{color:#7fd1d1}
-[data-theme="dark"] .n7{color:#ccc}[data-theme="dark"] .n8{color:#999}
-#btn-flagmode.active{background:var(--accent);color:#fff;border-color:var(--accent)}
-[data-theme="dark"] #btn-flagmode.active{color:#10201c}
+[data-theme="dark"] .cell{background:linear-gradient(150deg,#4f7a69,#3c6153);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 -2px 0 rgba(0,0,0,.3)}
+.cell.rev{background:#f6f0e3;box-shadow:none;cursor:default}
+[data-theme="dark"] .cell.rev{background:#26292f}
+@media (hover:hover){.cell:not(.rev):hover{filter:brightness(1.09)}}
+.cell svg{width:68%;height:68%;pointer-events:none}
+.cell.mine svg{fill:#33333a}
+[data-theme="dark"] .cell.mine svg{fill:#c9c5bb}
+.cell.hit{background:#c9584b!important}
+.cell.hit svg{fill:#fff!important}
+.cell.wrong{opacity:.55}
+.cell:focus-visible{outline-offset:-3px;outline-color:#fff}
+@media (max-width:760px){#board{gap:1px;padding:6px}#rolle{padding:2px 0 8px}}
+.n1{color:#245f9e}.n2{color:#2f6e40}.n3{color:#ab352b}.n4{color:#51449a}.n5{color:#80501f}.n6{color:#1f7676}.n7{color:#333}.n8{color:#666}
+[data-theme="dark"] .n1{color:#84b8ee}[data-theme="dark"] .n2{color:#8fd19e}[data-theme="dark"] .n3{color:#f0968a}[data-theme="dark"] .n4{color:#b9aef5}
+[data-theme="dark"] .n5{color:#dcb27e}[data-theme="dark"] .n6{color:#7fd1d1}[data-theme="dark"] .n7{color:#ddd}[data-theme="dark"] .n8{color:#aaa}
 </style>
 </head>
 <body>
 
 <header class="topbar">
-  <a class="icon-btn" href="../index.html" title="Zur Übersicht">🏠</a>
-  <h1><span>💣</span> Minesweeper</h1>
+  <a class="icon-btn ic-heim" href="../index.html" title="Zur Spielesammlung"></a>
+  <h1><img src="../bilder/minesweeper.svg" alt="" width="38" height="38"><span>Minesweeper</span></h1>
   <div class="actions">
-    <button class="icon-btn" id="btn-new" title="Neues Spiel">🔄</button>
-    <button class="icon-btn" id="btn-settings" title="Einstellungen">⚙️</button>
-    <button class="icon-btn" id="btn-theme" title="Hell/Dunkel">🌙</button>
-    <button class="icon-btn" id="btn-fs" title="Vollbild">⛶</button>
+    <button class="icon-btn ic-neu" id="btn-new" title="Neues Spiel"></button>
+    <button class="icon-btn ic-einst" id="btn-settings" title="Einstellungen"></button>
+    <button class="icon-btn ic-mond" id="btn-theme" title="Hell/Dunkel umschalten"></button>
+    <button class="icon-btn ic-voll" id="btn-fs" title="Vollbild an/aus"></button>
   </div>
 </header>
 
@@ -52,19 +56,17 @@
     <div class="stat"><b id="h-time">0:00</b><span>Zeit</span></div>
     <div class="stat"><b id="h-best">–</b><span>Bestzeit</span></div>
   </div>
-  <button class="btn" id="btn-flagmode" title="Flaggen-Modus: Tippen setzt eine Flagge">🚩 Flaggen-Modus: aus</button>
-  <div class="board-scroll"><div id="board"></div></div>
-  <p style="color:var(--muted);font-size:.9rem;text-align:center;margin:0">
-    Linksklick: aufdecken · Rechtsklick oder langes Drücken: Flagge 🚩<br>
-    Klick auf eine erfüllte Zahl deckt die Nachbarn auf.
-  </p>
+  <button class="btn" id="btn-flagmode" aria-pressed="false"><i class="ic ic-fahne"></i><span id="flag-text">Flaggen setzen: aus</span></button>
+  <div id="rolle"><div id="board"></div></div>
+  <p class="hinweis">Antippen deckt auf. Lange drücken oder Rechtsklick setzt eine Flagge.</p>
   <details class="rules">
-    <summary>📖 Spielregeln</summary>
+    <summary><i class="ic ic-buch"></i>Spielregeln</summary>
     <p>Decke alle Felder auf, unter denen <b>keine</b> Mine liegt. Eine aufgedeckte Zahl
     verrät, wie viele der acht Nachbarfelder eine Mine enthalten. Der erste Klick ist
-    (einstellbar) immer sicher.</p>
-    <p>Markiere vermutete Minen mit einer <b>Flagge 🚩</b> (Rechtsklick, langes Drücken
-    oder Flaggen-Modus). Klickst du auf eine Zahl, um die bereits genügend Flaggen
+    (einstellbar) immer sicher, und die Felder werden dann möglichst so gelegt, dass du
+    <b>ohne Raten</b> ans Ziel kommst.</p>
+    <p>Markiere vermutete Minen mit einer <b>Flagge</b> (Rechtsklick, langes Drücken
+    oder der Knopf „Flaggen setzen“). Tippst du auf eine Zahl, um die bereits genügend Flaggen
     stehen, werden die restlichen Nachbarn automatisch aufgedeckt – das spart Zeit,
     ist aber nur so zuverlässig wie deine Flaggen!</p>
   </details>
@@ -73,252 +75,256 @@
 <div class="overlay" id="ov-settings" data-dismiss>
   <div class="panel">
     <h2>Einstellungen</h2>
-    <div class="field"><label>Schwierigkeit</label>
-      <div class="seg" id="s-preset">
-        <button data-value="9x9x10" class="active">Leicht</button>
+    <div class="field"><span class="titel">Schwierigkeit</span>
+      <div class="seg" data-cfg="preset">
+        <button data-value="9x9x10">Leicht</button>
         <button data-value="16x16x40">Mittel</button>
         <button data-value="30x16x99">Schwer</button>
         <button data-value="custom">Eigene</button>
       </div>
     </div>
-    <div id="custom-fields" style="display:none">
-      <div class="field"><label for="i-cols">Spalten (5–30)</label><input type="number" id="i-cols" min="5" max="30" value="12"></div>
-      <div class="field"><label for="i-rows">Zeilen (5–24)</label><input type="number" id="i-rows" min="5" max="24" value="12"></div>
-      <div class="field"><label for="i-mines">Minen</label><input type="number" id="i-mines" min="1" value="25"></div>
-    </div>
+    <div class="field" data-wenn="preset=custom"><label for="i-cols">Spalten (5–30)</label><input type="number" id="i-cols" min="5" max="30" data-cfg="cols"></div>
+    <div class="field" data-wenn="preset=custom"><label for="i-rows">Zeilen (5–24)</label><input type="number" id="i-rows" min="5" max="24" data-cfg="rows"></div>
+    <div class="field" data-wenn="preset=custom"><label for="i-mines">Minen</label><input type="number" id="i-mines" min="1" data-cfg="mines"></div>
     <div class="field"><label for="c-safe">Erster Klick immer sicher</label>
-      <input type="checkbox" id="c-safe" checked>
+      <input type="checkbox" id="c-safe" data-cfg="safe">
     </div>
     <div class="panel-buttons">
-      <button class="btn" onclick="SG.close('ov-settings')">Schließen</button>
+      <button class="btn" data-zu>Schließen</button>
       <button class="btn primary" id="btn-apply">Neu starten</button>
     </div>
   </div>
 </div>
 
-<div class="overlay" id="ov-result">
+<div class="overlay" id="ov-result" data-dismiss>
   <div class="panel result">
     <div class="big" id="r-title"></div>
     <p id="r-text"></p>
-    <div class="panel-buttons" style="justify-content:center">
-      <button class="btn" onclick="SG.close('ov-result')">Ansehen</button>
-      <button class="btn primary" onclick="SG.close('ov-result');newGame()">Nochmal</button>
+    <div class="panel-buttons">
+      <button class="btn" data-zu>Ansehen</button>
+      <button class="btn primary" id="btn-nochmal" data-zu>Nochmal</button>
     </div>
   </div>
 </div>
 
 <script>
 "use strict";
-var cfg = SG.load("mines-cfg", {preset:"9x9x10", cols:9, rows:9, mines:10, safe:true});
-var cols, rows, mines, cells, started, over, flags, revealed;
-var timerInt = null, startTime = 0, flagMode = false;
-var boardEl = document.getElementById("board");
-var longPress = null, suppressClick = false;
-
-function presetDims(){
-  if (cfg.preset !== "custom"){
-    var p = cfg.preset.split("x");
-    return {cols:+p[0], rows:+p[1], mines:+p[2]};
-  }
-  return {cols:cfg.cols, rows:cfg.rows, mines:cfg.mines};
-}
+var FAHNE = '<svg viewBox="0 0 24 24"><path d="M6 3v18" stroke="#3a2a18" stroke-width="2.4" stroke-linecap="round"/><path d="M7 3.5c4-2 6 2 11 .5v8.5c-5 1.5-7-2.5-11-.5z" fill="#c43c30" stroke="#8d231a" stroke-width=".8"/></svg>';
+var MINE = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><rect x="11" y="1.5" width="2" height="21" rx="1"/><rect x="1.5" y="11" width="21" height="2" rx="1"/><rect x="11" y="3" width="2" height="18" rx="1" transform="rotate(45 12 12)"/><rect x="11" y="3" width="2" height="18" rx="1" transform="rotate(-45 12 12)"/><circle cx="9.8" cy="9.8" r="1.6" fill="#fff" opacity=".75"/></svg>';
+var cfg = SG.einstellungen("mines-cfg", {preset:"9x9x10", cols:9, rows:9, mines:10, safe:true}, newGame, function(c){
+  c.cols = Math.min(30, Math.max(5, Math.round(c.cols) || 12));
+  c.rows = Math.min(24, Math.max(5, Math.round(c.rows) || 12));
+  c.mines = Math.min(c.cols * c.rows - 10, Math.max(1, Math.round(c.mines) || 25));
+});
+var cols, rows, mines, cells, nb, started, over, flags, revealed, bestKey, flagMode = false;
+var uhr = SG.uhr("h-time"), boardEl = SG.id("board");
 
 function newGame(){
-  var d = presetDims();
-  cols = d.cols; rows = d.rows;
-  mines = Math.min(d.mines, cols * rows - (cfg.safe ? 9 : 1));
-  cells = [];
-  for (var i = 0; i < cols * rows; i++) cells.push({mine:false, rev:false, flag:false, n:0});
+  SG.stopp(); SG.close("ov-result");
+  var d = cfg.preset === "custom" ? [cfg.cols, cfg.rows, cfg.mines] : cfg.preset.split("x").map(Number);
+  mines = Math.min(d[2], d[0] * d[1] - (cfg.safe ? 9 : 1));
+  bestKey = "mines-best-" + d[0] + "x" + d[1] + "x" + mines;
+  /* Hochkant am Handy: das breite Feld einfach drehen */
+  var quer = d[0] > d[1] && innerWidth < innerHeight && innerWidth < 760;
+  cols = quer ? d[1] : d[0]; rows = quer ? d[0] : d[1];
+  cells = []; nb = [];
+  for (var i = 0; i < cols * rows; i++){ cells.push({mine:false, rev:false, flag:false, n:0}); nb.push(neighbors(i)); }
   started = false; over = false; flags = 0; revealed = 0;
-  clearInterval(timerInt);
-  document.getElementById("h-time").textContent = "0:00";
-  buildBoard(); updateHud();
+  uhr.neu();
+  groesse();
+  boardEl.innerHTML = cells.map(function(_, i){ return '<button class="cell" data-i="' + i + '" aria-label="verdeckt"></button>'; }).join("");
+  hud();
 }
-
 function neighbors(i){
   var r = Math.floor(i / cols), c = i % cols, out = [];
-  for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++){
-    if (!dr && !dc) continue;
-    var nr = r + dr, nc = c + dc;
-    if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) out.push(nr * cols + nc);
-  }
+  for (var y = Math.max(0, r - 1); y <= Math.min(rows - 1, r + 1); y++)
+    for (var x = Math.max(0, c - 1); x <= Math.min(cols - 1, c + 1); x++)
+      if (y !== r || x !== c) out.push(y * cols + x);
   return out;
 }
+function groesse(){
+  var breit = innerWidth <= 760 ? (innerWidth - 33) / cols - 1 : (Math.min(innerWidth, 1140) - 62) / cols - 2, hoch = (innerHeight - 330) / rows - 2;
+  boardEl.style.setProperty("--cs", Math.floor(Math.max(innerWidth < 760 ? 21 : 27, Math.min(46, breit, Math.max(hoch, 27)))) + "px");
+  boardEl.style.gridTemplateColumns = "repeat(" + cols + ",var(--cs))";
+}
 
-function placeMines(safeIdx){
-  var forbidden = {};
-  forbidden[safeIdx] = true;
-  if (cfg.safe) neighbors(safeIdx).forEach(function(n){ forbidden[n] = true; });
-  var pool = [];
-  for (var i = 0; i < cells.length; i++) if (!forbidden[i]) pool.push(i);
-  SG.shuffle(pool).slice(0, mines).forEach(function(i){ cells[i].mine = true; });
+/* ---- Minen legen: bei sicherem Start möglichst so, dass reine Logik genügt ---- */
+function placeMines(start){
+  var tabu = {}, pool = [], ende = Date.now() + 350, wahl;
+  tabu[start] = true;
+  if (cfg.safe) nb[start].forEach(function(n){ tabu[n] = true; });
+  for (var i = 0; i < cells.length; i++) if (!tabu[i]) pool.push(i);
+  do {
+    wahl = new Uint8Array(cells.length);
+    SG.shuffle(pool).slice(0, mines).forEach(function(i){ wahl[i] = 1; });
+  } while (cfg.safe && !loesbar(wahl, start) && Date.now() < ende);
   cells.forEach(function(c, i){
-    if (c.mine) return;
-    c.n = neighbors(i).filter(function(n){ return cells[n].mine; }).length;
+    c.mine = !!wahl[i];
+    c.n = nb[i].reduce(function(s, n){ return s + wahl[n]; }, 0);
   });
 }
-
-function buildBoard(){
-  var cs = Math.max(24, Math.min(40, Math.floor(Math.min(window.innerWidth * 0.94, 860) / cols)));
-  boardEl.style.setProperty("--cs", cs + "px");
-  boardEl.style.gridTemplateColumns = "repeat(" + cols + ", var(--cs))";
-  boardEl.innerHTML = "";
-  for (var i = 0; i < cells.length; i++){
-    (function(i){
-      var b = document.createElement("button");
-      b.className = "cell";
-      b.addEventListener("click", function(){
-        if (suppressClick){ suppressClick = false; return; }
-        onCell(i);
-      });
-      b.addEventListener("contextmenu", function(e){ e.preventDefault(); toggleFlag(i); });
-      b.addEventListener("pointerdown", function(e){
-        if (e.pointerType !== "touch") return;
-        longPress = setTimeout(function(){ suppressClick = true; toggleFlag(i); }, 420);
-      });
-      ["pointerup","pointerleave","pointercancel"].forEach(function(ev){
-        b.addEventListener(ev, function(){ clearTimeout(longPress); });
-      });
-      boardEl.appendChild(b);
-    })(i);
+/* Kommt man vom Startfeld aus nur mit Schlussfolgern durch? */
+function loesbar(minen, start){
+  var N = cells.length, stand = new Int8Array(N).fill(-1), offen = 0, sicher = [start], i, k; /* −1 zu, −2 Mine, ≥0 Zahl */
+  function auf(i){
+    var s = [i];
+    while (s.length){
+      var j = s.pop();
+      if (stand[j] !== -1) continue;
+      var n = 0; nb[j].forEach(function(x){ n += minen[x]; });
+      stand[j] = n; offen++;
+      if (!n) nb[j].forEach(function(x){ if (stand[x] === -1) s.push(x); });
+    }
   }
+  while (sicher.length){
+    sicher.forEach(auf); sicher = [];
+    if (offen === N - mines) return true;
+    /* Aussagen „unter diesen Feldern liegen genau m Minen“ sammeln */
+    var aus = [], bei = {};
+    for (i = 0; i < N; i++) if (stand[i] > 0){
+      var zu = [], m = stand[i];
+      for (k = 0; k < nb[i].length; k++){ var s = stand[nb[i][k]]; if (s === -1) zu.push(nb[i][k]); else if (s === -2) m--; }
+      if (zu.length) aus.push({f:zu, m:m});
+    }
+    var fund = false;
+    function werte(f, m){
+      if (m === 0){ f.forEach(function(x){ if (sicher.indexOf(x) < 0) sicher.push(x); }); return f.length > 0; }
+      if (m === f.length){ f.forEach(function(x){ if (stand[x] === -1){ stand[x] = -2; fund = true; } }); return true; }
+      return false;
+    }
+    aus.forEach(function(a){ werte(a.f, a.m); });
+    if (!sicher.length && !fund){
+      /* Zwei Aussagen vergleichen: Liegt eine ganz in der anderen, gilt der Unterschied für den Rest */
+      aus.forEach(function(a, x){ a.f.forEach(function(f){ (bei[f] = bei[f] || []).push(x); }); });
+      for (i = 0; i < aus.length && !sicher.length && !fund; i++){
+        var a = aus[i], nachbarn = {};
+        a.f.forEach(function(f){ bei[f].forEach(function(x){ nachbarn[x] = 1; }); });
+        for (var y in nachbarn){
+          var b = aus[y];
+          if (+y === i) continue;
+          var nurB = b.f.filter(function(f){ return a.f.indexOf(f) < 0; }), nurA = a.f.length - (b.f.length - nurB.length);
+          if (nurA === 0 && nurB.length) werte(nurB, b.m - a.m);
+          else if (nurB.length && b.m - a.m === nurB.length){ /* alle Felder nur in b sind Minen, die nur in a sind frei */
+            werte(nurB, nurB.length);
+            werte(a.f.filter(function(f){ return b.f.indexOf(f) < 0; }), 0);
+          }
+          if (sicher.length || fund) break;
+        }
+      }
+      if (!sicher.length && !fund){
+        /* Alle Minen gefunden? Dann ist der Rest frei. */
+        var minenDa = 0, rest = [];
+        for (i = 0; i < N; i++) if (stand[i] === -2) minenDa++; else if (stand[i] === -1) rest.push(i);
+        if (minenDa === mines) sicher = rest;
+      }
+    }
+    if (!sicher.length && fund) sicher = [start]; /* neue Minen bekannt: noch einmal schließen */
+  }
+  return false;
 }
 
-function startTimer(){
-  startTime = Date.now();
-  timerInt = setInterval(function(){
-    document.getElementById("h-time").textContent = SG.fmtTime((Date.now() - startTime) / 1000);
-  }, 500);
-}
-
+/* ---- Spielablauf ---- */
 function onCell(i){
   if (over) return;
   var c = cells[i];
   if (c.rev){
-    /* Chord: Nachbarn aufdecken, wenn genug Flaggen gesetzt sind */
-    if (c.n > 0){
-      var ns = neighbors(i);
-      var f = ns.filter(function(n){ return cells[n].flag; }).length;
-      if (f === c.n) ns.forEach(function(n){ if (!cells[n].flag && !cells[n].rev) reveal(n); });
-      checkWin();
-    }
-    return;
+    /* Genug Flaggen um die Zahl: restliche Nachbarn aufdecken */
+    if (c.n && nb[i].filter(function(n){ return cells[n].flag; }).length === c.n)
+      nb[i].forEach(function(n){ if (!cells[n].flag && !cells[n].rev) reveal(n); });
+    return checkWin();
   }
-  if (flagMode){ toggleFlag(i); return; }
+  if (flagMode) return toggleFlag(i);
   if (c.flag) return;
-  if (!started){ started = true; placeMines(i); startTimer(); }
+  if (!started){ started = true; placeMines(i); uhr.start(); }
   reveal(i);
   checkWin();
 }
-
 function reveal(i){
-  var c = cells[i];
-  if (c.rev || c.flag || over) return;
-  if (c.mine){ lose(i); return; }
-  var stack = [i];
-  while (stack.length){
-    var j = stack.pop(), cj = cells[j];
-    if (cj.rev || cj.flag) continue;
-    cj.rev = true; revealed++;
-    drawCell(j);
-    if (cj.n === 0) neighbors(j).forEach(function(n){ if (!cells[n].rev) stack.push(n); });
+  if (over || cells[i].rev || cells[i].flag) return;
+  if (cells[i].mine) return lose(i);
+  var stapel = [i];
+  while (stapel.length){
+    var j = stapel.pop(), c = cells[j];
+    if (c.rev || c.flag) continue;
+    c.rev = true; revealed++;
+    draw(j);
+    if (!c.n) nb[j].forEach(function(n){ if (!cells[n].rev) stapel.push(n); });
   }
 }
-
 function toggleFlag(i){
-  if (over || cells[i].rev) return;
-  cells[i].flag = !cells[i].flag;
-  flags += cells[i].flag ? 1 : -1;
-  drawCell(i); updateHud();
+  var c = cells[i];
+  if (over || c.rev) return;
+  c.flag = !c.flag; flags += c.flag ? 1 : -1;
+  draw(i); hud();
+  if (c.flag) SG.animiere(boardEl.children[i].firstElementChild, [{transform:"translateY(-45%)", opacity:0}, {transform:"none", opacity:1}], 200);
 }
-
-function drawCell(i){
+function draw(i, extra){
   var c = cells[i], el = boardEl.children[i];
-  el.className = "cell";
-  el.textContent = "";
-  if (c.rev){
-    el.classList.add("rev");
-    if (c.mine){ el.classList.add("mine"); el.textContent = "💣"; }
-    else if (c.n > 0){ el.classList.add("n" + c.n); el.textContent = c.n; }
-  } else if (c.flag){
-    el.textContent = "🚩";
-  }
+  el.className = "cell" + (c.rev ? " rev" + (c.mine ? " mine" : " n" + c.n) : "") + (extra ? " " + extra : "");
+  el.innerHTML = c.rev ? (c.mine ? MINE : c.n || "") : c.flag ? FAHNE : "";
+  el.setAttribute("aria-label", c.rev ? (c.mine ? "Mine" : c.n || "leer") : c.flag ? "Flagge" : "verdeckt");
 }
-
-function lose(hitIdx){
-  over = true; clearInterval(timerInt);
+function lose(hit){
+  over = true; uhr.stopp();
   cells.forEach(function(c, i){
-    if (c.mine && !c.flag){ c.rev = true; drawCell(i); }
-    if (!c.mine && c.flag){ boardEl.children[i].classList.add("wrong"); boardEl.children[i].textContent = "❌"; }
+    if (c.mine && !c.flag){ c.rev = true; draw(i, i === hit ? "hit" : ""); }
+    else if (!c.mine && c.flag) draw(i, "wrong");
   });
-  boardEl.children[hitIdx].style.outline = "3px solid #000";
-  document.getElementById("r-title").textContent = "💥 Boom!";
-  document.getElementById("r-text").textContent = "Das war leider eine Mine. Neuer Versuch?";
-  setTimeout(function(){ SG.open("ov-result"); }, 500);
+  SG.ergebnis("aus", "Das war eine Mine", "Kein Problem – beim nächsten Mal klappt es.", 1300);
 }
-
 function checkWin(){
-  if (over) return;
-  if (revealed !== cols * rows - mines) return;
-  over = true; clearInterval(timerInt);
-  var secs = Math.floor((Date.now() - startTime) / 1000);
-  cells.forEach(function(c, i){ if (c.mine && !c.flag){ c.flag = true; flags++; drawCell(i); } });
-  updateHud();
-  var key = "mines-best-" + cols + "x" + rows + "x" + mines;
-  var best = SG.load(key, null);
-  var isBest = best === null || secs < best;
-  if (isBest) SG.save(key, secs);
-  showBest();
-  document.getElementById("r-title").textContent = "🎉 Gewonnen!";
-  document.getElementById("r-text").textContent = "Alle sicheren Felder in " + SG.fmtTime(secs) + " aufgedeckt" + (isBest ? " – neue Bestzeit!" : "!");
-  setTimeout(function(){ SG.open("ov-result"); }, 400);
+  if (over || revealed !== cells.length - mines) return;
+  over = true; uhr.stopp();
+  cells.forEach(function(c, i){ if (c.mine && !c.flag){ c.flag = true; flags++; draw(i); } });
+  var s = uhr.sekunden(), neu = SG.bestwert(bestKey, s, function(a, b){ return a < b; });
+  hud();
+  SG.ergebnis("sieg", "Gewonnen!", "Alle sicheren Felder in " + SG.fmtTime(s) + " aufgedeckt" + (neu ? " – neue Bestzeit!" : "."), 800);
+}
+function hud(){
+  var best = SG.load(bestKey, null);
+  SG.text("h-mines", Math.max(0, mines - flags));
+  SG.text("h-best", best === null ? "–" : SG.fmtTime(best));
 }
 
-function updateHud(){
-  document.getElementById("h-mines").textContent = Math.max(0, mines - flags);
-  showBest();
-}
-function showBest(){
-  var best = SG.load("mines-best-" + cols + "x" + rows + "x" + mines, null);
-  document.getElementById("h-best").textContent = best === null ? "–" : SG.fmtTime(best);
-}
-
-/* Flaggen-Modus (für Touch-Geräte) */
-document.getElementById("btn-flagmode").addEventListener("click", function(){
+/* ---- Bedienung: Tippen, langes Drücken, Rechtsklick ---- */
+var druck = null; /* laufende Berührung: {t:Zeitgeber, x, y} */
+var gehalten = false; /* Flagge kam schon per langem Druck – folgenden Klick und Kontextmenü übergehen */
+function loslassen(){ if (druck){ clearTimeout(druck.t); druck = null; } }
+function feld(e){ var b = e.target.closest(".cell"); return b ? +b.dataset.i : -1; }
+boardEl.addEventListener("pointerdown", function(e){
+  gehalten = false; loslassen();
+  var i = feld(e);
+  if (e.pointerType === "mouse" || i < 0) return;
+  druck = {x:e.clientX, y:e.clientY, t:setTimeout(function(){
+    druck = null; gehalten = true;
+    toggleFlag(i);
+    if (navigator.vibrate) navigator.vibrate(12);
+  }, 420)};
+});
+boardEl.addEventListener("pointermove", function(e){
+  if (druck && Math.abs(e.clientX - druck.x) + Math.abs(e.clientY - druck.y) > 14) loslassen();
+});
+["pointerup", "pointercancel", "pointerleave"].forEach(function(ev){ boardEl.addEventListener(ev, loslassen); });
+boardEl.addEventListener("contextmenu", function(e){
+  e.preventDefault();
+  if (gehalten || druck) return; /* am Touchgerät setzt schon der lange Druck die Flagge */
+  var i = feld(e);
+  if (i >= 0) toggleFlag(i);
+});
+boardEl.addEventListener("click", function(e){
+  if (gehalten){ gehalten = false; return; }
+  var i = feld(e);
+  if (i >= 0) onCell(i);
+});
+SG.id("btn-flagmode").addEventListener("click", function(){
   flagMode = !flagMode;
   this.classList.toggle("active", flagMode);
-  this.textContent = "🚩 Flaggen-Modus: " + (flagMode ? "an" : "aus");
+  this.setAttribute("aria-pressed", flagMode);
+  SG.text("flag-text", "Flaggen setzen: " + (flagMode ? "an" : "aus"));
 });
-
-/* Einstellungen */
-SG.seg(document.getElementById("s-preset"), function(v){
-  document.getElementById("custom-fields").style.display = v === "custom" ? "" : "none";
-});
-document.getElementById("btn-settings").addEventListener("click", function(){
-  SG.segSet(document.getElementById("s-preset"), cfg.preset);
-  document.getElementById("custom-fields").style.display = cfg.preset === "custom" ? "" : "none";
-  document.getElementById("i-cols").value = cfg.cols;
-  document.getElementById("i-rows").value = cfg.rows;
-  document.getElementById("i-mines").value = cfg.mines;
-  document.getElementById("c-safe").checked = cfg.safe;
-  SG.open("ov-settings");
-});
-document.getElementById("btn-apply").addEventListener("click", function(){
-  var preset = SG.segVal(document.getElementById("s-preset"));
-  var c = Math.min(30, Math.max(5, +document.getElementById("i-cols").value || 12));
-  var r = Math.min(24, Math.max(5, +document.getElementById("i-rows").value || 12));
-  var m = Math.min(c * r - 10, Math.max(1, +document.getElementById("i-mines").value || 25));
-  cfg = {preset:preset, cols:c, rows:r, mines:m, safe:document.getElementById("c-safe").checked};
-  SG.save("mines-cfg", cfg);
-  SG.close("ov-settings");
-  newGame();
-});
-document.getElementById("btn-new").addEventListener("click", newGame);
-window.addEventListener("resize", function(){
-  var cs = Math.max(24, Math.min(40, Math.floor(Math.min(window.innerWidth * 0.94, 860) / cols)));
-  boardEl.style.setProperty("--cs", cs + "px");
-});
-
+window.addEventListener("resize", groesse);
+SG.id("btn-new").addEventListener("click", newGame);
+SG.id("btn-nochmal").addEventListener("click", newGame);
 newGame();
 </script>
 </body>

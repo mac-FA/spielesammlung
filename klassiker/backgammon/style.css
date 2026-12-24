@@ -756,10 +756,3 @@ button.ghost:disabled { opacity: 0.4; cursor: not-allowed; }
   .card h1 { font-size: 26px; }
   .board { border-width: 8px; }
 }
-
-/* Home-Link zur Spielesammlung (nur in der eingebetteten Kopie) */
-a.home-link{
-  display:block;text-align:center;margin-top:12px;
-  color:var(--text-soft);text-decoration:none;font-size:14px;
-}
-a.home-link:hover{text-decoration:underline}

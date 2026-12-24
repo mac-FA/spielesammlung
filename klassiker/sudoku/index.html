@@ -2,13 +2,14 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<link rel="stylesheet" href="../../css/bruecke.css">
+<script src="../../js/bruecke.js" data-spiel="sudoku"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#3b5a7a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Sudoku">
 <title>Sudoku — Ruhig & Klar</title>
-<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
 <style>
@@ -554,9 +555,6 @@
 <div class="app" id="app">
 
   <header class="top">
-    <a class="icon-btn" href="../../index.html" title="Zur Spielesammlung" aria-label="Zur Spielesammlung" style="text-decoration:none">
-      <svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>
-    </a>
     <div class="title">Sudoku <small id="variantLabel">Klassisch</small></div>
     <button class="icon-btn" id="newBtn" title="Neues Spiel" aria-label="Neues Spiel">
       <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3L20 5v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 19v-5h5"/></svg>
@@ -1611,7 +1609,7 @@ async function init() {
 
   // PWA-Service-Worker
   if ('serviceWorker' in navigator) {
-    try { await navigator.serviceWorker.register('sw.js'); } catch (e) {}
+    try { await Promise.resolve(); } catch (e) {}
   }
 }
 

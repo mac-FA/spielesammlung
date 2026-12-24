@@ -3,54 +3,66 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fffdf9">
 <title>Memory – Spielesammlung</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎴</text></svg>">
+<link rel="icon" type="image/svg+xml" href="../bilder/memory.svg">
 <link rel="stylesheet" href="../css/common.css">
 <script src="../js/common.js"></script>
 <style>
-#board{
-  display:grid;gap:10px;margin:0 auto;
-  width:min(94vw, calc(var(--cols) * 96px));
-}
-.mcard{
-  aspect-ratio:1;perspective:600px;border:none;background:none;padding:0;
-}
-.mcard .inner{
-  position:relative;width:100%;height:100%;
-  transform-style:preserve-3d;transition:transform .35s;
-}
+#board{display:grid;gap:10px;margin:0 auto;grid-template-columns:repeat(var(--cols),1fr);width:min(94vw,calc(var(--cols)*108px),calc((100vh - 240px)*var(--cols)/var(--rows)));min-width:min(94vw,calc(var(--cols)*56px))}
+.mcard{aspect-ratio:1;perspective:700px;padding:0;min-width:0;border-radius:14%}
+.inner{display:block;position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.4,.1,.3,1)}
 .mcard.flipped .inner{transform:rotateY(180deg)}
-.mcard .face{
-  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-  border-radius:12px;backface-visibility:hidden;border:1px solid var(--border);
-  font-size:clamp(1.4rem, calc(60vw / var(--cols) / 2.2), 3rem);
+.face{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border-radius:14%;
+  -webkit-backface-visibility:hidden;backface-visibility:hidden;
+  box-shadow:0 1px 2px rgba(50,35,10,.25),0 4px 10px rgba(50,35,10,.14);
 }
-.mcard .back{background:var(--accent);color:#fff}
-.mcard .back::after{content:"❋";opacity:.75;font-size:1.4em}
-.mcard .front{background:var(--surface);transform:rotateY(180deg)}
-.mcard.matched .front{background:var(--accent-soft);border-color:var(--accent)}
+.back{
+  background:
+    linear-gradient(150deg,rgba(255,255,255,.16),transparent 45%),
+    repeating-linear-gradient(45deg,rgba(230,200,135,.2) 0 1px,transparent 1px 11px),
+    repeating-linear-gradient(-45deg,rgba(230,200,135,.2) 0 1px,transparent 1px 11px),#2a665c;
+}
+.back::before{content:"";position:absolute;inset:7%;border:1.5px solid rgba(230,200,135,.75);border-radius:10%}
+.back::after{content:"";width:26%;height:26%;transform:rotate(45deg);background:#2a665c;border:1.5px solid rgba(230,200,135,.9);box-shadow:inset 0 0 0 3px #2a665c,inset 0 0 0 20px rgba(230,200,135,.55);border-radius:12%}
+[data-theme="dark"] .back{background-color:#23544b}
+.front{background:linear-gradient(160deg,#fffefb,#f3ecdd);transform:rotateY(180deg);font-size:clamp(1.5rem,calc(46vw/var(--cols)),3.5rem);line-height:1;border:1px solid var(--border)}
+[data-theme="dark"] .front{background:linear-gradient(160deg,#f2ecdf,#dcd3c0);border-color:#8a8372}
 .mcard.matched{cursor:default}
-@media (max-width:600px){ #board{gap:6px} }
+.matched .front{box-shadow:0 0 0 2px var(--gold-hell);transition:box-shadow .4s}
+.matched .inner{opacity:.72;transition:transform .45s,opacity .6s .5s}
+@media (hover:hover){.mcard:not(.flipped):hover .back{filter:brightness(1.1)}}
+@media (max-width:600px){#board{gap:6px}}
 </style>
 </head>
 <body>
 
 <header class="topbar">
-  <a class="icon-btn" href="../index.html" title="Zur Übersicht">🏠</a>
-  <h1><span>🎴</span> Memory</h1>
+  <a class="icon-btn ic-heim" href="../index.html" title="Zur Spielesammlung"></a>
+  <h1><img src="../bilder/memory.svg" alt="" width="38" height="38"><span>Memory</span></h1>
   <div class="actions">
-    <button class="icon-btn" id="btn-new" title="Neues Spiel">🔄</button>
-    <button class="icon-btn" id="btn-settings" title="Einstellungen">⚙️</button>
-    <button class="icon-btn" id="btn-theme" title="Hell/Dunkel">🌙</button>
-    <button class="icon-btn" id="btn-fs" title="Vollbild">⛶</button>
+    <button class="icon-btn ic-neu" id="btn-new" title="Neues Spiel"></button>
+    <button class="icon-btn ic-einst" id="btn-settings" title="Einstellungen"></button>
+    <button class="icon-btn ic-mond" id="btn-theme" title="Hell/Dunkel umschalten"></button>
+    <button class="icon-btn ic-voll" id="btn-fs" title="Vollbild an/aus"></button>
   </div>
 </header>
 
 <main class="page center">
-  <div class="hud" id="hud"></div>
+  <div class="hud" id="solo">
+    <div class="stat"><b id="h-zuege">0</b><span>Züge</span></div>
+    <div class="stat"><b id="h-zeit">0:00</b><span>Zeit</span></div>
+    <div class="stat"><b id="h-paare"></b><span>Paare</span></div>
+    <div class="stat"><b id="h-best">–</b><span>Bestwert</span></div>
+  </div>
+  <div class="hud" id="duell">
+    <div class="stat" id="st1"><b id="h-s1">0</b><span id="h-n1"></span></div>
+    <div class="stat" id="st2"><b id="h-s2">0</b><span id="h-n2"></span></div>
+  </div>
   <div id="board"></div>
   <details class="rules">
-    <summary>📖 Spielregeln</summary>
+    <summary><i class="ic ic-buch"></i>Spielregeln</summary>
     <p>Decke zwei Karten auf. Zeigen sie das gleiche Motiv, bleiben sie offen liegen –
     und du darfst gleich noch einmal. Passen sie nicht zusammen, werden beide wieder
     verdeckt und der Nächste ist an der Reihe.</p>
@@ -63,50 +75,50 @@
 <div class="overlay" id="ov-settings" data-dismiss>
   <div class="panel">
     <h2>Einstellungen</h2>
-    <div class="field"><label>Modus</label>
-      <div class="seg" id="s-mode">
-        <button data-value="solo" class="active">Allein</button>
+    <div class="field"><span class="titel">Modus</span>
+      <div class="seg" data-cfg="mode">
+        <button data-value="solo">Allein</button>
         <button data-value="cpu">Gegen Computer</button>
-        <button data-value="2p">2 Spieler</button>
+        <button data-value="2p">Zu zweit</button>
       </div>
     </div>
-    <div class="field" id="f-level"><label>Computer-Stärke</label>
-      <div class="seg" id="s-level">
+    <div class="field" data-wenn="mode=cpu"><span class="titel">Computer-Stärke</span>
+      <div class="seg" data-cfg="level">
         <button data-value="0.4">Leicht</button>
-        <button data-value="0.7" class="active">Mittel</button>
+        <button data-value="0.7">Mittel</button>
         <button data-value="0.95">Schwer</button>
       </div>
     </div>
-    <div class="field"><label>Feldgröße</label>
-      <div class="seg" id="s-size">
-        <button data-value="4x4" class="active">4 × 4</button>
+    <div class="field"><span class="titel">Feldgröße</span>
+      <div class="seg" data-cfg="size">
+        <button data-value="4x4">4 × 4</button>
         <button data-value="6x4">6 × 4</button>
         <button data-value="6x6">6 × 6</button>
         <button data-value="8x6">8 × 6</button>
       </div>
     </div>
-    <div class="field"><label>Motive</label>
-      <div class="seg" id="s-theme">
-        <button data-value="tiere" class="active">Tiere</button>
+    <div class="field"><span class="titel">Motive</span>
+      <div class="seg" data-cfg="theme">
+        <button data-value="tiere">Tiere</button>
         <button data-value="essen">Essen</button>
         <button data-value="natur">Natur</button>
         <button data-value="dinge">Dinge</button>
       </div>
     </div>
     <div class="panel-buttons">
-      <button class="btn" onclick="SG.close('ov-settings')">Schließen</button>
+      <button class="btn" data-zu>Schließen</button>
       <button class="btn primary" id="btn-apply">Neu starten</button>
     </div>
   </div>
 </div>
 
-<div class="overlay" id="ov-result">
+<div class="overlay" id="ov-result" data-dismiss>
   <div class="panel result">
     <div class="big" id="r-title"></div>
     <p id="r-text"></p>
-    <div class="panel-buttons" style="justify-content:center">
-      <button class="btn" onclick="SG.close('ov-result')">Ansehen</button>
-      <button class="btn primary" onclick="SG.close('ov-result');newGame()">Nochmal</button>
+    <div class="panel-buttons">
+      <button class="btn" data-zu>Ansehen</button>
+      <button class="btn primary" id="btn-nochmal" data-zu>Nochmal</button>
     </div>
   </div>
 </div>
@@ -119,190 +131,119 @@ var SETS = {
   natur:["🌸","🌻","🌹","🌷","🌵","🌴","🍄","🌿","🍁","🍀","🌊","🔥","⭐","🌙","☀️","🌈","❄️","⛰️","🌍","🪐","☁️","⚡","🌾","🐚"],
   dinge:["⚽","🏀","🎈","🎁","🎨","🎸","🎺","🥁","🚗","✈️","🚀","⛵","🏠","⏰","🔑","📚","✂️","🧭","💡","🔔","🎲","☂️","👓","🔭"]
 };
+var cfg = SG.einstellungen("memory-cfg", {mode:"solo", level:"0.7", size:"4x4", theme:"tiere"}, newGame);
+var cards, offen, lock, moves, gefunden, turn, scores;
+var gemerkt = {}; /* was sich der Computer gemerkt hat: Platz → Motiv */
+var uhr = SG.uhr("h-zeit"), boardEl = SG.id("board");
 
-var cfg = SG.load("memory-cfg", {mode:"solo", level:"0.7", size:"4x4", theme:"tiere"});
-var cards = [], open1 = -1, lock = false, moves = 0, matchedCount = 0;
-var turn = 0; /* 0 = Spieler 1 / Mensch, 1 = Spieler 2 / Computer */
-var scores = [0, 0];
-var cpuMem = {}; /* index -> emoji, was sich der Computer gemerkt hat */
-var startTime = 0, timerInt = null;
-var boardEl = document.getElementById("board");
-
-function dims(){ var p = cfg.size.split("x"); return {cols:+p[0], rows:+p[1]}; }
-
+function cpuDran(){ return cfg.mode === "cpu" && turn === 1; }
+function masse(){
+  var p = cfg.size.split("x").map(Number);
+  /* Hochkant (Handy) lieber mehr Reihen als Spalten */
+  return innerWidth < innerHeight && innerWidth < 700 ? [p[1], p[0]] : p;
+}
+function legeAus(){
+  var m = masse();
+  boardEl.style.setProperty("--cols", m[0]);
+  boardEl.style.setProperty("--rows", m[1]);
+}
 function newGame(){
-  var d = dims(), n = d.cols * d.rows, pairs = n / 2;
-  var pool = SG.shuffle(SETS[cfg.theme].slice()).slice(0, pairs);
-  cards = SG.shuffle(pool.concat(pool)).map(function(e){ return {v:e, matched:false, flipped:false}; });
-  open1 = -1; lock = false; moves = 0; matchedCount = 0;
-  turn = 0; scores = [0,0]; cpuMem = {};
-  startTime = Date.now();
-  clearInterval(timerInt);
-  timerInt = setInterval(renderHud, 1000);
-  render(); renderHud();
+  SG.stopp(); SG.close("ov-result");
+  var m = masse(), motive = SG.shuffle(SETS[cfg.theme].slice()).slice(0, m[0] * m[1] / 2);
+  cards = SG.shuffle(motive.concat(motive)).map(function(v){ return {v:v, matched:false, flipped:false}; });
+  offen = -1; lock = false; moves = 0; gefunden = 0; turn = 0; scores = [0, 0]; gemerkt = {};
+  uhr.neu();
+  legeAus();
+  boardEl.innerHTML = cards.map(function(c, i){
+    return '<button class="mcard" data-i="' + i + '" aria-label="Verdeckte Karte ' + (i + 1) + '"><span class="inner"><span class="face back"></span><span class="face front"></span></span></button>';
+  }).join("");
+  hud();
 }
 
-function render(){
-  var d = dims();
-  boardEl.style.setProperty("--cols", d.cols);
-  boardEl.style.gridTemplateColumns = "repeat(" + d.cols + ", 1fr)";
-  boardEl.innerHTML = "";
-  cards.forEach(function(c, i){
-    var b = document.createElement("button");
-    b.className = "mcard" + (c.flipped || c.matched ? " flipped" : "") + (c.matched ? " matched" : "");
-    b.setAttribute("aria-label", c.flipped || c.matched ? c.v : "Verdeckte Karte");
-    b.innerHTML = '<div class="inner"><div class="face back"></div><div class="face front">' + c.v + "</div></div>";
-    b.addEventListener("click", function(){ onCard(i); });
-    boardEl.appendChild(b);
-  });
+function zeige(i){
+  var c = cards[i], el = boardEl.children[i], auf = c.flipped || c.matched;
+  if (auf) el.querySelector(".front").textContent = c.v;
+  el.className = "mcard" + (auf ? " flipped" : "") + (c.matched ? " matched" : "");
+  el.setAttribute("aria-label", auf ? c.v : "Verdeckte Karte " + (i + 1));
 }
-
-function updateCard(i){
-  var c = cards[i], el = boardEl.children[i];
-  el.classList.toggle("flipped", c.flipped || c.matched);
-  el.classList.toggle("matched", c.matched);
-}
-
-function renderHud(){
-  var hud = document.getElementById("hud"), html = "";
-  if (cfg.mode === "solo"){
-    var secs = Math.floor((Date.now() - startTime) / 1000);
-    var d = dims(), best = SG.load("memory-best-" + cfg.size, null);
-    html += stat("Züge", moves) + stat("Zeit", SG.fmtTime(secs)) +
-            stat("Paare", matchedCount + " / " + (d.cols * d.rows / 2)) +
-            stat("Bestwert", best ? best + " Züge" : "–");
+function hud(){
+  var solo = cfg.mode === "solo";
+  SG.id("solo").hidden = !solo; SG.id("duell").hidden = solo;
+  if (solo){
+    var best = SG.load("memory-best-" + cfg.size, null);
+    SG.text("h-zuege", moves);
+    SG.text("h-paare", gefunden + " / " + cards.length / 2);
+    SG.text("h-best", best ? best + " Züge" : "–");
   } else {
-    var n1 = cfg.mode === "cpu" ? "Du" : "Spieler 1";
-    var n2 = cfg.mode === "cpu" ? "Computer" : "Spieler 2";
-    html += stat(n1, scores[0], turn === 0) + stat(n2, scores[1], turn === 1);
+    SG.paar(cfg.mode === "cpu" ? ["Du", "Computer"] : ["Spieler 1", "Spieler 2"], gefunden === cards.length / 2 ? 0 : turn + 1);
+    SG.text("h-s1", scores[0]); SG.text("h-s2", scores[1]);
   }
-  hud.innerHTML = html;
-  function stat(label, val, active){
-    return '<div class="stat' + (active ? " turn" : "") + '"><b>' + val + "</b><span>" + label + "</span></div>";
-  }
-}
-
-function remember(i){
-  if (cfg.mode === "cpu" && Math.random() < parseFloat(cfg.level)) cpuMem[i] = cards[i].v;
-}
-
-function onCard(i){
-  if (lock || cards[i].matched || cards[i].flipped) return;
-  if (cfg.mode === "cpu" && turn === 1) return;
-  flip(i);
 }
 
 function flip(i){
-  cards[i].flipped = true; updateCard(i); remember(i);
-  if (open1 < 0){ open1 = i; return; }
-  var a = open1, b = i; open1 = -1; moves++; lock = true;
-  if (cards[a].v === cards[b].v){
-    setTimeout(function(){
-      cards[a].matched = cards[b].matched = true;
-      delete cpuMem[a]; delete cpuMem[b];
-      updateCard(a); updateCard(b);
-      matchedCount++; scores[turn]++;
-      lock = false; renderHud();
-      if (matchedCount === cards.length / 2) return finish();
-      /* Treffer: derselbe Spieler ist nochmal dran */
-      if (cfg.mode === "cpu" && turn === 1) setTimeout(cpuMove, 700);
-    }, 450);
-  } else {
-    setTimeout(function(){
-      cards[a].flipped = cards[b].flipped = false;
-      updateCard(a); updateCard(b);
-      lock = false;
-      if (cfg.mode !== "solo"){ turn = 1 - turn; renderHud(); }
-      if (cfg.mode === "cpu" && turn === 1) setTimeout(cpuMove, 600);
-    }, 900);
-  }
+  if (!uhr.laeuft()) uhr.start();
+  cards[i].flipped = true; zeige(i);
+  if (cfg.mode === "cpu" && Math.random() < +cfg.level) gemerkt[i] = cards[i].v;
+  if (offen < 0){ offen = i; return; }
+  var paar = [offen, i], gleich = cards[offen].v === cards[i].v;
+  offen = -1; moves++; lock = true;
+  hud();
+  SG.spaeter(function(){
+    paar.forEach(function(k){
+      cards[k].flipped = false; cards[k].matched = gleich;
+      if (gleich) delete gemerkt[k];
+      zeige(k);
+    });
+    lock = false;
+    if (gleich){ gefunden++; scores[turn]++; } /* Treffer: derselbe Spieler ist nochmal dran */
+    else if (cfg.mode !== "solo") turn = 1 - turn;
+    hud();
+    if (gefunden === cards.length / 2) finish();
+    else if (cpuDran()) SG.spaeter(cpuMove, 800);
+  }, gleich ? 600 : 1250);
 }
 
+/* ---- Computer ---- */
 function cpuMove(){
-  if (matchedCount === cards.length / 2) return;
-  var avail = [];
-  cards.forEach(function(c, i){ if (!c.matched && !c.flipped) avail.push(i); });
+  var frei = [], partner, erste;
+  cards.forEach(function(c, i){ if (!c.matched) frei.push(i); });
+  function bekannt(i, v){ return gemerkt[i] === v; }
   /* 1. Bekanntes Paar im Gedächtnis? */
-  var byVal = {};
-  for (var k in cpuMem){
-    var idx = +k;
-    if (cards[idx].matched) { delete cpuMem[k]; continue; }
-    if (byVal[cpuMem[k]] !== undefined){
-      cpuFlip(byVal[cpuMem[k]], idx); return;
-    }
-    byVal[cpuMem[k]] = idx;
+  erste = frei.filter(function(i){
+    return gemerkt[i] && frei.some(function(j){ return j !== i && bekannt(j, gemerkt[i]); });
+  })[0];
+  /* 2. Sonst eine unbekannte Karte aufdecken und nach dem Partner im Gedächtnis suchen */
+  if (erste === undefined){
+    var neu = frei.filter(function(i){ return !gemerkt[i]; });
+    erste = SG.zufall(neu.length ? neu : frei);
   }
-  /* 2. Unbekannte Karte aufdecken, dann im Gedächtnis nach dem Partner suchen */
-  var unknown = avail.filter(function(i){ return cpuMem[i] === undefined; });
-  var first = (unknown.length ? unknown : avail)[Math.floor(Math.random() * (unknown.length ? unknown.length : avail.length))];
-  var partner = -1;
-  for (var k2 in cpuMem){
-    if (+k2 !== first && cpuMem[k2] === cards[first].v && !cards[+k2].matched){ partner = +k2; break; }
-  }
-  if (partner < 0){
-    var rest = avail.filter(function(i){ return i !== first; });
-    partner = rest[Math.floor(Math.random() * rest.length)];
-  }
-  cpuFlip(first, partner);
-}
-
-function cpuFlip(a, b){
-  flip(a);
-  setTimeout(function(){ flip(b); }, 800);
+  var rest = frei.filter(function(i){ return i !== erste; });
+  partner = rest.filter(function(j){ return bekannt(j, cards[erste].v); })[0];
+  flip(erste);
+  SG.spaeter(function(){ flip(partner === undefined ? SG.zufall(rest) : partner); }, 1000);
 }
 
 function finish(){
-  clearInterval(timerInt);
-  var title, text;
+  uhr.stopp();
   if (cfg.mode === "solo"){
-    var secs = Math.floor((Date.now() - startTime) / 1000);
-    var key = "memory-best-" + cfg.size, best = SG.load(key, null);
-    var isBest = best === null || moves < best;
-    if (isBest) SG.save(key, moves);
-    title = "🎉 Geschafft!";
-    text = moves + " Züge in " + SG.fmtTime(secs) + (isBest ? " – neuer Bestwert!" : "");
-  } else if (scores[0] === scores[1]){
-    title = "🤝 Unentschieden!";
-    text = "Beide haben " + scores[0] + " Paare gefunden.";
-  } else {
-    var winner = scores[0] > scores[1] ? 0 : 1;
-    if (cfg.mode === "cpu") title = winner === 0 ? "🎉 Du gewinnst!" : "💻 Der Computer gewinnt";
-    else title = "🎉 Spieler " + (winner + 1) + " gewinnt!";
-    text = scores[0] + " : " + scores[1] + " Paare";
+    var neu = SG.bestwert("memory-best-" + cfg.size, moves, function(a, b){ return a < b; });
+    hud();
+    return SG.ergebnis("sieg", "Geschafft!", moves + " Züge in " + SG.fmtTime(uhr.sekunden()) + (neu ? " – neuer Bestwert!" : ""), 900);
   }
-  document.getElementById("r-title").textContent = title;
-  document.getElementById("r-text").textContent = text;
-  setTimeout(function(){ SG.open("ov-result"); }, 600);
+  if (scores[0] === scores[1]) return SG.ergebnis("remis", "Unentschieden", "Beide haben " + scores[0] + " Paare gefunden.", 900);
+  var name = scores[0] > scores[1] ? (cfg.mode === "cpu" ? "Du" : "Spieler 1") : (cfg.mode === "cpu" ? "Computer" : "Spieler 2");
+  SG.ergebnis(name === "Computer" ? "aus" : "sieg", SG.siegtitel(name), scores[0] + " : " + scores[1] + " Paare", 900);
 }
 
-/* Einstellungen */
-function syncLevelVisibility(){
-  document.getElementById("f-level").style.display = SG.segVal(document.getElementById("s-mode")) === "cpu" ? "" : "none";
-}
-["s-mode","s-level","s-size","s-theme"].forEach(function(id){
-  SG.seg(document.getElementById(id), syncLevelVisibility);
+boardEl.addEventListener("click", function(e){
+  var b = e.target.closest(".mcard");
+  if (!b || lock || cpuDran()) return;
+  var c = cards[+b.dataset.i];
+  if (!c.matched && !c.flipped) flip(+b.dataset.i);
 });
-document.getElementById("btn-settings").addEventListener("click", function(){
-  SG.segSet(document.getElementById("s-mode"), cfg.mode);
-  SG.segSet(document.getElementById("s-level"), cfg.level);
-  SG.segSet(document.getElementById("s-size"), cfg.size);
-  SG.segSet(document.getElementById("s-theme"), cfg.theme);
-  syncLevelVisibility();
-  SG.open("ov-settings");
-});
-document.getElementById("btn-apply").addEventListener("click", function(){
-  cfg = {
-    mode: SG.segVal(document.getElementById("s-mode")),
-    level: SG.segVal(document.getElementById("s-level")),
-    size: SG.segVal(document.getElementById("s-size")),
-    theme: SG.segVal(document.getElementById("s-theme"))
-  };
-  SG.save("memory-cfg", cfg);
-  SG.close("ov-settings");
-  newGame();
-});
-document.getElementById("btn-new").addEventListener("click", newGame);
-
+window.addEventListener("resize", legeAus);
+SG.id("btn-new").addEventListener("click", newGame);
+SG.id("btn-nochmal").addEventListener("click", newGame);
 newGame();
 </script>
 </body>

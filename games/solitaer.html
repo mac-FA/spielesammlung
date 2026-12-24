@@ -3,45 +3,47 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fffdf9">
 <title>Brett-Solitär – Spielesammlung</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⭕</text></svg>">
+<link rel="icon" type="image/svg+xml" href="../bilder/solitaer.svg">
 <link rel="stylesheet" href="../css/common.css">
 <script src="../js/common.js"></script>
 <style>
-#board{
-  display:grid;grid-template-columns:repeat(7, 1fr);gap:8px;margin:0 auto;
-  padding:14px;border-radius:18px;background:var(--surface2);border:1px solid var(--border);
-  width:min(92vw, 470px);
+#brett{
+  position:relative;width:min(94vw,560px,calc(100vh - 270px));min-width:290px;aspect-ratio:1;border-radius:50%;padding:6%;
+  background:url(../bilder/holz.svg),var(--holz);box-shadow:var(--brettschatten),inset 0 2px 1px rgba(255,255,255,.3),inset 0 -3px 2px rgba(0,0,0,.25);
 }
-.hole{
-  aspect-ratio:1;border-radius:50%;border:none;padding:0;position:relative;
-  background:var(--bg);border:1px solid var(--border);
+#brett::before{content:"";position:absolute;inset:2.4%;border-radius:50%;box-shadow:inset 0 2px 5px rgba(30,14,0,.6),0 1px 0 rgba(255,255,255,.28);border:.5vmin solid rgba(50,26,8,.25)}
+#board{position:relative;display:grid;grid-template-columns:repeat(7,1fr);width:100%;height:100%}
+.hole{padding:7%;border-radius:50%;position:relative;min-width:0;cursor:default}
+.hole::before{
+  content:"";position:absolute;inset:16%;border-radius:50%;
+  background:radial-gradient(circle at 50% 66%,rgba(80,44,14,.55),rgba(38,18,4,.78));box-shadow:inset 0 3px 5px rgba(15,5,0,.65),0 1px 0 rgba(255,255,255,.28);
 }
-.hole.void{visibility:hidden}
-.hole .peg{
-  position:absolute;inset:12%;border-radius:50%;
-  background:radial-gradient(circle at 35% 30%, #7fc0af, #2f6f64);
-  box-shadow:0 2px 5px rgba(0,0,0,.3);
+.hole:focus-visible{outline-offset:-3px;outline-color:#fff}
+.murmel{
+  display:block;position:relative;width:100%;height:100%;border-radius:50%;cursor:pointer;transition:transform .15s;
+  background:radial-gradient(circle at 33% 26%,#fff 0 5%,transparent 17%),radial-gradient(circle at 66% 78%,var(--l),transparent 46%),radial-gradient(circle at 40% 34%,var(--m),var(--d) 78%);
+  box-shadow:0 5px 7px rgba(20,8,0,.45),inset 0 -2px 5px rgba(0,0,0,.25);
 }
-[data-theme="dark"] .hole .peg{background:radial-gradient(circle at 35% 30%, #8fd0bf, #3a8577)}
-.hole.sel{box-shadow:0 0 0 3px var(--accent)}
-.hole.target{background:var(--accent-soft);border-color:var(--accent)}
-.hole.target::after{
-  content:"";position:absolute;inset:34%;border-radius:50%;background:var(--accent);opacity:.5;
-}
+.m0{--l:#8fd6c8;--m:#3f9486;--d:#154a42}.m1{--l:#9cc6ec;--m:#4a82b8;--d:#1c4166}.m2{--l:#f0c49a;--m:#b9713c;--d:#66340f}
+.m3{--l:#c9b0e2;--m:#7c5c9e;--d:#3c2757}.m4{--l:#efaaa0;--m:#b04a40;--d:#5f1b15}
+.sel .murmel{transform:translateY(-9%) scale(1.06);box-shadow:0 0 0 3px #f3d58c,0 12px 12px rgba(20,8,0,.45)}
+.target{cursor:pointer}
+.target::after{content:"";position:absolute;inset:30%;border-radius:50%;background:#f3d58c;box-shadow:0 0 0 3px rgba(255,255,255,.35)}
 </style>
 </head>
 <body>
 
 <header class="topbar">
-  <a class="icon-btn" href="../index.html" title="Zur Übersicht">🏠</a>
-  <h1><span>⭕</span> Brett-Solitär</h1>
+  <a class="icon-btn ic-heim" href="../index.html" title="Zur Spielesammlung"></a>
+  <h1><img src="../bilder/solitaer.svg" alt="" width="38" height="38"><span>Brett-Solitär</span></h1>
   <div class="actions">
-    <button class="icon-btn" id="btn-undo" title="Zug zurücknehmen">↩️</button>
-    <button class="icon-btn" id="btn-new" title="Neu starten">🔄</button>
-    <button class="icon-btn" id="btn-settings" title="Einstellungen">⚙️</button>
-    <button class="icon-btn" id="btn-theme" title="Hell/Dunkel">🌙</button>
-    <button class="icon-btn" id="btn-fs" title="Vollbild">⛶</button>
+    <button class="icon-btn ic-zurueck" id="btn-undo" title="Zug zurücknehmen"></button>
+    <button class="icon-btn ic-neu" id="btn-new" title="Neues Spiel"></button>
+    <button class="icon-btn ic-einst" id="btn-settings" title="Einstellungen"></button>
+    <button class="icon-btn ic-mond" id="btn-theme" title="Hell/Dunkel umschalten"></button>
+    <button class="icon-btn ic-voll" id="btn-fs" title="Vollbild an/aus"></button>
   </div>
 </header>
 
@@ -51,180 +53,143 @@
     <div class="stat"><b id="h-moves">0</b><span>Sprünge</span></div>
     <div class="stat"><b id="h-best">–</b><span>Bestwert</span></div>
   </div>
-  <div id="board"></div>
-  <p style="color:var(--muted);font-size:.9rem;text-align:center;margin:0;max-width:48ch">
-    Springe mit einem Stein über einen Nachbarn in ein freies Loch dahinter –
-    der übersprungene Stein wird entfernt. Ziel: nur ein Stein bleibt übrig,
-    am besten genau in der Mitte.
-  </p>
+  <div id="brett"><div id="board"></div></div>
+  <p class="hinweis" id="ziel"></p>
   <details class="rules">
-    <summary>📖 Spielregeln</summary>
+    <summary><i class="ic ic-buch"></i>Spielregeln</summary>
     <p>Wähle einen Stein aus und springe waagerecht oder senkrecht über einen
     <b>direkt benachbarten Stein</b> in ein freies Loch dahinter. Der übersprungene
     Stein wird vom Brett genommen. Mögliche Ziele werden nach dem Auswählen markiert.</p>
     <p>Das Spiel endet, wenn kein Sprung mehr möglich ist. Je weniger Steine übrig
-    bleiben, desto besser – <b>ein einziger Stein genau in der Mitte</b> ist die
-    perfekte Lösung. Mit ↩️ kannst du Sprünge zurücknehmen und andere Wege probieren.</p>
+    bleiben, desto besser – beim englischen Brett ist <b>ein einziger Stein genau in der Mitte</b> die
+    perfekte Lösung. Mit dem Pfeil oben kannst du Sprünge zurücknehmen und andere Wege probieren.</p>
+    <p>Beim europäischen Brett ist zu Beginn ein Loch am oberen Rand frei: Mit freier Mitte
+    ließe es sich nie bis auf einen Stein lösen.</p>
   </details>
 </main>
 
 <div class="overlay" id="ov-settings" data-dismiss>
   <div class="panel">
     <h2>Einstellungen</h2>
-    <div class="field"><label>Brettform</label>
-      <div class="seg" id="s-board">
-        <button data-value="en" class="active">Englisch (33 Löcher)</button>
+    <div class="field"><span class="titel">Brettform</span>
+      <div class="seg" data-cfg="board">
+        <button data-value="en">Englisch (33 Löcher)</button>
         <button data-value="eu">Europäisch (37 Löcher)</button>
       </div>
     </div>
     <div class="panel-buttons">
-      <button class="btn" onclick="SG.close('ov-settings')">Schließen</button>
+      <button class="btn" data-zu>Schließen</button>
       <button class="btn primary" id="btn-apply">Neu starten</button>
     </div>
   </div>
 </div>
 
-<div class="overlay" id="ov-result">
+<div class="overlay" id="ov-result" data-dismiss>
   <div class="panel result">
     <div class="big" id="r-title"></div>
     <p id="r-text"></p>
-    <div class="panel-buttons" style="justify-content:center">
-      <button class="btn" onclick="SG.close('ov-result')">Ansehen</button>
-      <button class="btn primary" onclick="SG.close('ov-result');newGame()">Nochmal</button>
+    <div class="panel-buttons">
+      <button class="btn" data-zu>Ansehen</button>
+      <button class="btn primary" id="btn-nochmal" data-zu>Nochmal</button>
     </div>
   </div>
 </div>
 
 <script>
 "use strict";
-var cfg = SG.load("peg-cfg", {board:"en"});
-var valid, pegs, selected, moves, over, undoStack;
-var boardEl = document.getElementById("board");
-var CENTER = 3 * 7 + 3;
-
-function isValid(r, c){
-  if (r < 0 || r > 6 || c < 0 || c > 6) return false;
-  var en = (r >= 2 && r <= 4) || (c >= 2 && c <= 4);
-  if (cfg.board === "en") return en;
-  /* Europäisch: zusätzlich die vier Schräg-Ecken */
-  return en || ((r === 1 || r === 5) && (c === 1 || c === 5));
-}
+var cfg = SG.einstellungen("peg-cfg", {board:"en"}, newGame);
+var valid, pegs, selected, over, undoStack; /* pegs[i]: 0 = leer, sonst Murmelfarbe 1–5 */
+var boardEl = SG.id("board"), MITTE = 24;
 
 function newGame(){
+  SG.stopp(); SG.close("ov-result");
   valid = []; pegs = [];
-  for (var r = 0; r < 7; r++) for (var c = 0; c < 7; c++){
-    var i = r * 7 + c;
-    valid[i] = isValid(r, c);
-    pegs[i] = valid[i];
+  for (var i = 0; i < 49; i++){
+    var r = Math.floor(i / 7), c = i % 7, eck = Math.abs(r - 3) + Math.abs(c - 3);
+    valid[i] = Math.abs(r - 3) <= 1 || Math.abs(c - 3) <= 1 || (cfg.board === "eu" && eck === 4);
+    pegs[i] = valid[i] ? 1 + Math.floor(Math.random() * 5) : 0;
   }
-  pegs[CENTER] = false; /* Mitte frei */
-  selected = -1; moves = 0; over = false; undoStack = [];
-  build(); update();
+  pegs[cfg.board === "eu" ? 2 : MITTE] = 0;
+  selected = -1; over = false; undoStack = [];
+  SG.text("ziel", "Springe über einen Nachbarn in ein freies Loch – der übersprungene Stein kommt weg. Ziel: Nur ein Stein bleibt übrig" +
+    (cfg.board === "en" ? ", am besten genau in der Mitte." : "."));
+  boardEl.innerHTML = valid.map(function(v, i){ return v ? '<button class="hole" data-i="' + i + '"></button>' : "<span></span>"; }).join("");
+  update();
 }
-
 function jumpsFrom(i){
-  var r = Math.floor(i / 7), c = i % 7, out = [];
-  [[-1,0],[1,0],[0,-1],[0,1]].forEach(function(d){
-    var mr = r + d[0], mc = c + d[1], tr = r + 2 * d[0], tc = c + 2 * d[1];
-    if (tr < 0 || tr > 6 || tc < 0 || tc > 6) return;
-    var mid = mr * 7 + mc, to = tr * 7 + tc;
-    if (valid[mid] && valid[to] && pegs[mid] && !pegs[to]) out.push({to:to, mid:mid});
-  });
-  return out;
+  var c = i % 7;
+  return [-7, 7, -1, 1].filter(function(d){
+    var to = i + 2 * d;
+    if (to < 0 || to > 48 || (Math.abs(d) === 1 && Math.abs(to % 7 - c) !== 2)) return false;
+    return valid[to] && pegs[i + d] && !pegs[to];
+  }).map(function(d){ return {to:i + 2 * d, mid:i + d}; });
 }
-
-function anyJump(){
-  for (var i = 0; i < 49; i++) if (valid[i] && pegs[i] && jumpsFrom(i).length) return true;
-  return false;
-}
+function anyJump(){ return pegs.some(function(p, i){ return p && jumpsFrom(i).length; }); }
 
 function onHole(i){
-  if (over || !valid[i]) return;
-  if (pegs[i]){
-    selected = selected === i ? -1 : i;
-    update();
-    return;
-  }
-  if (selected < 0) return;
-  var jump = jumpsFrom(selected).filter(function(j){ return j.to === i; })[0];
-  if (!jump) return;
-  undoStack.push({from:selected, to:i, mid:jump.mid});
-  pegs[selected] = false; pegs[jump.mid] = false; pegs[i] = true;
-  moves++;
+  if (over) return;
+  if (pegs[i]){ selected = selected === i ? -1 : i; return update(); }
+  var j = selected < 0 ? null : jumpsFrom(selected).filter(function(x){ return x.to === i; })[0];
+  if (!j) return;
+  var von = selected, weg = pegs[j.mid];
+  undoStack.push(pegs.slice());
+  pegs[i] = pegs[von]; pegs[von] = 0; pegs[j.mid] = 0;
   selected = -1;
+  over = !anyJump();
   update();
-  if (!anyJump()) finish();
+  /* Sprung im Bogen; der Übersprungene verblasst */
+  var a = boardEl.children[von].getBoundingClientRect(), z = boardEl.children[i], b = z.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
+  if (!SG.ruhig()){
+    z.style.zIndex = 5;
+    var an = SG.animiere(z.firstElementChild, [
+      {transform:"translate(" + dx + "px," + dy + "px)"},
+      {transform:"translate(" + dx / 2 + "px," + (dy / 2 - b.height * .28) + "px) scale(1.16)"},
+      {transform:"none"}], 340, {easing:"ease-in-out"});
+    if (an) an.onfinish = an.oncancel = function(){ z.style.zIndex = ""; };
+    var g = document.createElement("i");
+    g.className = "murmel m" + (weg - 1);
+    boardEl.children[j.mid].appendChild(g);
+    SG.verblasse(g, 380);
+  }
+  if (over) finish();
 }
-
 function undoMove(){
   if (!undoStack.length) return;
-  var m = undoStack.pop();
-  pegs[m.from] = true; pegs[m.mid] = true; pegs[m.to] = false;
-  moves = Math.max(0, moves - 1);
+  SG.stopp(); SG.close("ov-result");
+  pegs = undoStack.pop();
   selected = -1; over = false;
   update();
 }
-
-function build(){
-  boardEl.innerHTML = "";
-  for (var i = 0; i < 49; i++){
-    (function(i){
-      var b = document.createElement("button");
-      b.className = "hole" + (valid[i] ? "" : " void");
-      b.addEventListener("click", function(){ onHole(i); });
-      boardEl.appendChild(b);
-    })(i);
-  }
-}
-
+function rest(){ return pegs.filter(Boolean).length; }
 function update(){
-  var targets = selected >= 0 ? jumpsFrom(selected).map(function(j){ return j.to; }) : [];
-  for (var i = 0; i < 49; i++){
-    if (!valid[i]) continue;
-    var el = boardEl.children[i];
-    el.className = "hole" +
-      (i === selected ? " sel" : "") +
-      (targets.indexOf(i) >= 0 ? " target" : "");
-    el.innerHTML = pegs[i] ? '<div class="peg"></div>' : "";
-  }
-  var left = pegs.filter(function(v){ return v; }).length;
-  document.getElementById("h-pegs").textContent = left;
-  document.getElementById("h-moves").textContent = moves;
+  var ziele = selected >= 0 ? jumpsFrom(selected).map(function(j){ return j.to; }) : [];
+  valid.forEach(function(v, i){
+    if (!v) return;
+    var el = boardEl.children[i], m = el.firstElementChild;
+    el.className = "hole" + (i === selected ? " sel" : "") + (ziele.indexOf(i) >= 0 ? " target" : "");
+    if (!pegs[i]) el.innerHTML = "";
+    else if (!m || m.className !== "murmel m" + (pegs[i] - 1)) el.innerHTML = '<i class="murmel m' + (pegs[i] - 1) + '"></i>';
+    el.setAttribute("aria-label", "Reihe " + (Math.floor(i / 7) + 1) + ", Platz " + (i % 7 + 1) + (pegs[i] ? ", Stein" : ", leer"));
+  });
   var best = SG.load("peg-best-" + cfg.board, null);
-  document.getElementById("h-best").textContent = best === null ? "–" : best + (best === 1 ? " Stein" : " Steine");
+  SG.text("h-pegs", rest());
+  SG.text("h-moves", undoStack.length);
+  SG.text("h-best", best === null ? "–" : best + (best === 1 ? " Stein" : " Steine"));
+  SG.id("btn-undo").disabled = !undoStack.length;
 }
-
 function finish(){
-  over = true;
-  var left = pegs.filter(function(v){ return v; }).length;
-  var key = "peg-best-" + cfg.board, best = SG.load(key, null);
-  var isBest = best === null || left < best;
-  if (isBest) SG.save(key, left);
-  var title, text;
-  if (left === 1 && pegs[CENTER]){ title = "🏆 Genial!"; text = "Nur ein Stein übrig – und das genau in der Mitte. Besser geht es nicht!"; }
-  else if (left === 1){ title = "🎉 Hervorragend!"; text = "Nur ein Stein übrig!"; }
-  else if (left <= 3){ title = "👏 Stark!"; text = left + " Steine übrig – fast perfekt."; }
-  else { title = "Keine Sprünge mehr"; text = left + " Steine übrig. Mit etwas Planung schaffst du weniger!"; }
-  document.getElementById("r-title").textContent = title;
-  document.getElementById("r-text").textContent = text + (isBest ? " Neuer Bestwert!" : "");
+  var n = rest(), neu = SG.bestwert("peg-best-" + cfg.board, n, function(a, b){ return a < b; });
+  var titel = "Keine Sprünge mehr", text = n + " Steine übrig. Mit etwas Planung schaffst du weniger!";
+  if (n === 1 && pegs[MITTE]){ titel = "Meisterhaft!"; text = "Nur ein Stein übrig – und das genau in der Mitte. Besser geht es nicht!"; }
+  else if (n === 1){ titel = "Hervorragend!"; text = "Nur ein Stein übrig!"; }
+  else if (n <= 3){ titel = "Stark!"; text = n + " Steine übrig – fast perfekt."; }
   update();
-  setTimeout(function(){ SG.open("ov-result"); }, 400);
+  SG.ergebnis(n <= 3 ? "sieg" : "aus", titel, text + (neu ? " Neuer Bestwert!" : ""), 1100);
 }
-
-SG.seg(document.getElementById("s-board"));
-document.getElementById("btn-settings").addEventListener("click", function(){
-  SG.segSet(document.getElementById("s-board"), cfg.board);
-  SG.open("ov-settings");
-});
-document.getElementById("btn-apply").addEventListener("click", function(){
-  cfg = {board:SG.segVal(document.getElementById("s-board"))};
-  SG.save("peg-cfg", cfg);
-  SG.close("ov-settings");
-  newGame();
-});
-document.getElementById("btn-new").addEventListener("click", newGame);
-document.getElementById("btn-undo").addEventListener("click", undoMove);
-
+boardEl.addEventListener("click", function(e){ var b = e.target.closest(".hole"); if (b) onHole(+b.dataset.i); });
+SG.id("btn-new").addEventListener("click", newGame);
+SG.id("btn-nochmal").addEventListener("click", newGame);
+SG.id("btn-undo").addEventListener("click", undoMove);
 newGame();
 </script>
 </body>

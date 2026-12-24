@@ -3,54 +3,55 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fffdf9">
 <title>Tic-Tac-Toe – Spielesammlung</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❌</text></svg>">
+<link rel="icon" type="image/svg+xml" href="../bilder/tictactoe.svg">
 <link rel="stylesheet" href="../css/common.css">
 <script src="../js/common.js"></script>
 <style>
-#board{
-  display:grid;grid-template-columns:repeat(3, 1fr);gap:10px;
-  width:min(90vw, 400px);margin:0 auto;
+#brett{
+  position:relative;display:grid;grid-template-columns:repeat(3,1fr);width:min(90vw,440px,calc(100vh - 300px));min-width:270px;aspect-ratio:1;
+  padding:14px;border-radius:20px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow);
 }
-.sq{
-  aspect-ratio:1;border-radius:14px;border:1px solid var(--border);
-  background:var(--surface);font-size:clamp(2.5rem, 14vw, 4.5rem);font-weight:800;
-  display:flex;align-items:center;justify-content:center;
-}
-.sq.x{color:var(--danger)}
-.sq.o{color:var(--accent)}
-.sq.win{background:var(--accent-soft);border-color:var(--accent)}
-.sq:not(:disabled):hover{filter:brightness(.96)}
-#status{font-size:1.2rem;font-weight:700;min-height:1.6em;text-align:center}
+#brett button{padding:16%;border:solid var(--border);border-width:0;min-width:0;border-radius:0}
+#brett button:nth-child(3n+1),#brett button:nth-child(3n+2){border-right-width:4px}
+#brett button:nth-child(-n+6){border-bottom-width:4px}
+#brett svg{display:block;width:100%;height:100%;fill:none;stroke-width:13;stroke-linecap:round;overflow:visible}
+.x{stroke:var(--danger)}.o{stroke:var(--accent)}
+#brett .neu path{stroke-dasharray:100;animation:zeichnen .3s ease-out both}
+#brett .neu path+path{animation-delay:.16s}
+@keyframes zeichnen{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+#brett.fertig button:not(.reihe) svg{opacity:.3;transition:opacity .4s .3s}
+@media (hover:hover){#brett.dran button:not(:disabled):hover{background:var(--accent-soft)}}
 </style>
 </head>
 <body>
 
 <header class="topbar">
-  <a class="icon-btn" href="../index.html" title="Zur Übersicht">🏠</a>
-  <h1><span>❌</span> Tic-Tac-Toe</h1>
+  <a class="icon-btn ic-heim" href="../index.html" title="Zur Spielesammlung"></a>
+  <h1><img src="../bilder/tictactoe.svg" alt="" width="38" height="38"><span>Tic-Tac-Toe</span></h1>
   <div class="actions">
-    <button class="icon-btn" id="btn-new" title="Neue Runde">🔄</button>
-    <button class="icon-btn" id="btn-settings" title="Einstellungen">⚙️</button>
-    <button class="icon-btn" id="btn-theme" title="Hell/Dunkel">🌙</button>
-    <button class="icon-btn" id="btn-fs" title="Vollbild">⛶</button>
+    <button class="icon-btn ic-neu" id="btn-new" title="Neue Runde"></button>
+    <button class="icon-btn ic-einst" id="btn-settings" title="Einstellungen"></button>
+    <button class="icon-btn ic-mond" id="btn-theme" title="Hell/Dunkel umschalten"></button>
+    <button class="icon-btn ic-voll" id="btn-fs" title="Vollbild an/aus"></button>
   </div>
 </header>
 
 <main class="page center">
   <div class="hud">
-    <div class="stat" id="st1"><b id="h-s1">0</b><span id="h-n1">Du (X)</span></div>
+    <div class="stat" id="st1"><b id="h-s1">0</b><span id="h-n1"></span></div>
     <div class="stat"><b id="h-draws">0</b><span>Remis</span></div>
-    <div class="stat" id="st2"><b id="h-s2">0</b><span id="h-n2">Computer (O)</span></div>
+    <div class="stat" id="st2"><b id="h-s2">0</b><span id="h-n2"></span></div>
   </div>
-  <div id="status"></div>
-  <div id="board"></div>
+  <div class="status" id="status"></div>
+  <div id="brett"></div>
   <details class="rules">
-    <summary>📖 Spielregeln</summary>
+    <summary><i class="ic ic-buch"></i>Spielregeln</summary>
     <p>X und O setzen abwechselnd ihr Zeichen auf ein freies Feld – <b>X beginnt</b>.
     Wer zuerst drei eigene Zeichen in einer Reihe hat (waagerecht, senkrecht oder
     diagonal), gewinnt die Runde. Sind alle neun Felder belegt, endet sie unentschieden.</p>
-    <p>Gegen die Stufe <b>„Unschlagbar"</b> ist bestenfalls ein Remis drin – perfekt
+    <p>Gegen die Stufe <b>„Unschlagbar“</b> ist bestenfalls ein Remis drin – perfekt
     gespielt endet Tic-Tac-Toe immer unentschieden. Der Punktestand zählt über
     mehrere Runden weiter.</p>
   </details>
@@ -59,127 +60,111 @@
 <div class="overlay" id="ov-settings" data-dismiss>
   <div class="panel">
     <h2>Einstellungen</h2>
-    <div class="field"><label>Modus</label>
-      <div class="seg" id="s-mode">
-        <button data-value="cpu" class="active">Gegen Computer</button>
-        <button data-value="2p">2 Spieler</button>
+    <div class="field"><span class="titel">Modus</span>
+      <div class="seg" data-cfg="mode">
+        <button data-value="cpu">Gegen Computer</button>
+        <button data-value="2p">Zu zweit</button>
       </div>
     </div>
-    <div class="field" id="f-level"><label>Computer-Stärke</label>
-      <div class="seg" id="s-level">
+    <div class="field" data-wenn="mode=cpu"><span class="titel">Computer-Stärke</span>
+      <div class="seg" data-cfg="level">
         <button data-value="1">Leicht</button>
-        <button data-value="2" class="active">Mittel</button>
+        <button data-value="2">Mittel</button>
         <button data-value="3">Unschlagbar</button>
       </div>
     </div>
-    <div class="field" id="f-sym"><label>Dein Zeichen</label>
-      <div class="seg" id="s-sym">
-        <button data-value="1" class="active">X (beginnt)</button>
+    <div class="field" data-wenn="mode=cpu"><span class="titel">Dein Zeichen</span>
+      <div class="seg" data-cfg="sym">
+        <button data-value="1">X (beginnt)</button>
         <button data-value="2">O</button>
       </div>
     </div>
     <div class="panel-buttons">
-      <button class="btn" onclick="SG.close('ov-settings')">Schließen</button>
+      <button class="btn" data-zu>Schließen</button>
       <button class="btn primary" id="btn-apply">Neu starten</button>
     </div>
   </div>
 </div>
 
-<div class="overlay" id="ov-result">
+<div class="overlay" id="ov-result" data-dismiss>
   <div class="panel result">
     <div class="big" id="r-title"></div>
-    <div class="panel-buttons" style="justify-content:center">
-      <button class="btn" onclick="SG.close('ov-result')">Ansehen</button>
-      <button class="btn primary" onclick="SG.close('ov-result');newRound()">Nächste Runde</button>
+    <p id="r-text"></p>
+    <div class="panel-buttons">
+      <button class="btn" data-zu>Ansehen</button>
+      <button class="btn primary" id="btn-nochmal" data-zu>Nächste Runde</button>
     </div>
   </div>
 </div>
 
 <script>
 "use strict";
-var cfg = SG.load("ttt-cfg", {mode:"cpu", level:2, sym:1}); /* sym: 1 = Mensch spielt X */
 var board, current, over;
 var tally = SG.load("ttt-tally", {p1:0, p2:0, draws:0}); /* p1 = X, p2 = O */
 var LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-var boardEl = document.getElementById("board");
+var ZEICHEN = ["",
+  '<svg viewBox="0 0 100 100" class="x"><path pathLength="100" d="M14 14L86 86"/><path pathLength="100" d="M86 14L14 86"/></svg>',
+  '<svg viewBox="0 0 100 100" class="o"><path pathLength="100" d="M50 10A40 40 0 1 1 49.9 10"/></svg>'];
+var brettEl = SG.id("brett");
+
+/* sym: 1 = Mensch spielt X */
+var cfg = SG.einstellungen("ttt-cfg", {mode:"cpu", level:2, sym:1}, function(){
+  tally = {p1:0, p2:0, draws:0}; SG.save("ttt-tally", tally);
+  newRound();
+});
+
+function cpuDran(){ return cfg.mode === "cpu" && current !== cfg.sym; }
 
 function newRound(){
+  SG.stopp(); SG.close("ov-result");
   board = new Array(9).fill(0);
   current = 1; over = false;
-  render();
-  maybeCpu();
+  zeichne(-1); weiter();
 }
-
 function winLine(b, p){
-  for (var i = 0; i < LINES.length; i++){
+  for (var i = 0; i < 8; i++){
     var l = LINES[i];
     if (b[l[0]] === p && b[l[1]] === p && b[l[2]] === p) return l;
   }
   return null;
 }
-function isFull(b){ return b.every(function(v){ return v; }); }
+function frei(b){ var o = []; for (var i = 0; i < 9; i++) if (!b[i]) o.push(i); return o; }
 
 function play(i){
   if (over || board[i]) return;
   board[i] = current;
   var w = winLine(board, current);
-  if (w) return finish(current, w);
-  if (isFull(board)) return finish(0, null);
+  if (w || !frei(board).length){ over = true; zeichne(i, w); finish(w ? current : 0); return; }
   current = 3 - current;
-  render();
-  maybeCpu();
+  zeichne(i); weiter();
+}
+function weiter(){
+  if (!cpuDran()){ SG.status(SG.amZug(cfg.mode === "cpu" ? "Du" : "Spieler " + current)); return; }
+  SG.status("Computer überlegt …");
+  SG.spaeter(function(){
+    var alle = frei(board), gut = +cfg.level === 3 || (+cfg.level === 2 && Math.random() < 0.7);
+    play(gut ? SG.beste(alle, function(i){
+      board[i] = current;
+      var v = minimax(board, 3 - current, current, 0);
+      board[i] = 0;
+      return v;
+    }) : SG.zufall(alle));
+  }, 550);
 }
 
-function onSquare(i){
-  if (cfg.mode === "cpu" && current !== cfg.sym) return;
-  play(i);
-}
-
-/* Perfekte KI per Minimax */
-function minimax(b, p, me, depth){
-  var w1 = winLine(b, me), w2 = winLine(b, 3 - me);
-  if (w1) return 10 - depth;
-  if (w2) return depth - 10;
-  if (isFull(b)) return 0;
-  var best = p === me ? -Infinity : Infinity;
+/* Perfektes Spiel per Minimax */
+function minimax(b, p, me, tiefe){
+  if (winLine(b, 3 - p)) return p === me ? tiefe - 10 : 10 - tiefe;
+  var best = p === me ? -Infinity : Infinity, zug = false;
   for (var i = 0; i < 9; i++){
     if (b[i]) continue;
+    zug = true;
     b[i] = p;
-    var v = minimax(b, 3 - p, me, depth + 1);
+    var v = minimax(b, 3 - p, me, tiefe + 1);
     b[i] = 0;
     best = p === me ? Math.max(best, v) : Math.min(best, v);
   }
-  return best;
-}
-function bestMove(me){
-  var best = -Infinity, moves = [];
-  for (var i = 0; i < 9; i++){
-    if (board[i]) continue;
-    board[i] = me;
-    var v = minimax(board, 3 - me, me, 0);
-    board[i] = 0;
-    if (v > best){ best = v; moves = [i]; }
-    else if (v === best) moves.push(i);
-  }
-  return moves[Math.floor(Math.random() * moves.length)];
-}
-function randomMove(){
-  var free = [];
-  board.forEach(function(v, i){ if (!v) free.push(i); });
-  return free[Math.floor(Math.random() * free.length)];
-}
-
-function maybeCpu(){
-  if (over || cfg.mode !== "cpu" || current === cfg.sym) return;
-  setStatus("Computer denkt …");
-  setTimeout(function(){
-    if (over || cfg.mode !== "cpu" || current === cfg.sym) return;
-    var me = current, mv;
-    if (+cfg.level === 1) mv = randomMove();
-    else if (+cfg.level === 2) mv = Math.random() < 0.7 ? bestMove(me) : randomMove();
-    else mv = bestMove(me);
-    play(mv);
-  }, 400);
+  return zug ? best : 0;
 }
 
 function names(){
@@ -187,84 +172,41 @@ function names(){
   return cfg.sym === 1 ? ["Du (X)", "Computer (O)"] : ["Computer (X)", "Du (O)"];
 }
 
-function render(){
-  if (!boardEl.children.length){
-    for (var i = 0; i < 9; i++){
-      (function(i){
-        var b = document.createElement("button");
-        b.className = "sq";
-        b.addEventListener("click", function(){ onSquare(i); });
-        boardEl.appendChild(b);
-      })(i);
-    }
-  }
+for (var k = 0; k < 9; k++) (function(i){
+  var b = document.createElement("button");
+  b.addEventListener("click", function(){ if (!cpuDran()) play(i); });
+  brettEl.appendChild(b);
+})(k);
+
+function zeichne(neu, reihe){
   for (var j = 0; j < 9; j++){
-    var el = boardEl.children[j];
-    el.className = "sq" + (board[j] === 1 ? " x" : board[j] === 2 ? " o" : "");
-    el.textContent = board[j] === 1 ? "✕" : board[j] === 2 ? "◯" : "";
-    el.disabled = over || !!board[j];
+    var el = brettEl.children[j], v = board[j];
+    if (+el.dataset.v !== v){ el.dataset.v = v; el.innerHTML = ZEICHEN[v]; }
+    el.className = (j === neu ? "neu" : "") + (reihe && reihe.indexOf(j) >= 0 ? " reihe" : "");
+    el.disabled = over || !!v;
+    el.setAttribute("aria-label", "Feld " + (j + 1) + (v ? ", " + " XO"[v] : ", frei"));
   }
-  var nm = names();
-  document.getElementById("h-n1").textContent = nm[0];
-  document.getElementById("h-n2").textContent = nm[1];
-  document.getElementById("h-s1").textContent = tally.p1;
-  document.getElementById("h-s2").textContent = tally.p2;
-  document.getElementById("h-draws").textContent = tally.draws;
-  document.getElementById("st1").classList.toggle("turn", !over && current === 1);
-  document.getElementById("st2").classList.toggle("turn", !over && current === 2);
-  if (!over){
-    var name = current === 1 ? nm[0] : nm[1];
-    setStatus(name + (name.indexOf("Du") === 0 ? " bist am Zug" : " ist am Zug"));
-  }
+  brettEl.classList.toggle("fertig", !!reihe);
+  brettEl.classList.toggle("dran", !over && !cpuDran());
+  hud();
 }
-function setStatus(t){ document.getElementById("status").textContent = t; }
+function hud(){
+  SG.paar(names(), over ? 0 : current);
+  SG.text("h-s1", tally.p1); SG.text("h-s2", tally.p2); SG.text("h-draws", tally.draws);
+}
 
-function finish(winner, line){
-  over = true;
-  render();
-  if (line) line.forEach(function(i){ boardEl.children[i].classList.add("win"); });
-  var nm = names(), title;
-  if (winner === 0){ tally.draws++; title = "🤝 Unentschieden"; }
-  else {
-    if (winner === 1) tally.p1++; else tally.p2++;
-    var winName = winner === 1 ? nm[0] : nm[1];
-    title = winName.indexOf("Du") === 0 ? "🎉 Du gewinnst!" :
-            winName.indexOf("Computer") === 0 ? "💻 Der Computer gewinnt" :
-            "🎉 " + winName + " gewinnt!";
-  }
+function finish(sieger){
+  tally[sieger ? "p" + sieger : "draws"]++;
   SG.save("ttt-tally", tally);
-  render(); setStatus(title);
-  document.getElementById("r-title").textContent = title;
-  setTimeout(function(){ SG.open("ov-result"); }, 700);
+  hud();
+  var name = cfg.mode !== "cpu" ? "Spieler " + sieger : sieger === cfg.sym ? "Du" : "Computer";
+  var titel = sieger ? SG.siegtitel(name) : "Unentschieden";
+  SG.status(titel);
+  SG.ergebnis(!sieger ? "remis" : name === "Computer" ? "aus" : "sieg", titel, sieger ? "Drei in einer Reihe." : "Alle Felder sind belegt.", 1100);
 }
 
-/* Einstellungen */
-function syncFields(){
-  var cpu = SG.segVal(document.getElementById("s-mode")) === "cpu";
-  document.getElementById("f-level").style.display = cpu ? "" : "none";
-  document.getElementById("f-sym").style.display = cpu ? "" : "none";
-}
-["s-mode","s-level","s-sym"].forEach(function(id){ SG.seg(document.getElementById(id), syncFields); });
-document.getElementById("btn-settings").addEventListener("click", function(){
-  SG.segSet(document.getElementById("s-mode"), cfg.mode);
-  SG.segSet(document.getElementById("s-level"), cfg.level);
-  SG.segSet(document.getElementById("s-sym"), cfg.sym);
-  syncFields();
-  SG.open("ov-settings");
-});
-document.getElementById("btn-apply").addEventListener("click", function(){
-  cfg = {
-    mode: SG.segVal(document.getElementById("s-mode")),
-    level: +SG.segVal(document.getElementById("s-level")),
-    sym: +SG.segVal(document.getElementById("s-sym"))
-  };
-  SG.save("ttt-cfg", cfg);
-  tally = {p1:0, p2:0, draws:0}; SG.save("ttt-tally", tally);
-  SG.close("ov-settings");
-  newRound();
-});
-document.getElementById("btn-new").addEventListener("click", newRound);
-
+SG.id("btn-new").addEventListener("click", newRound);
+SG.id("btn-nochmal").addEventListener("click", newRound);
 newRound();
 </script>
 </body>

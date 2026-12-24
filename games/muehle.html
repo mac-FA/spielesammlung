@@ -3,49 +3,63 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fffdf9">
 <title>Mühle – Spielesammlung</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚪</text></svg>">
+<link rel="icon" type="image/svg+xml" href="../bilder/muehle.svg">
 <link rel="stylesheet" href="../css/common.css">
 <script src="../js/common.js"></script>
 <style>
-#brett{width:min(94vw, 540px);margin:0 auto;display:block}
-#brett .grid-line{stroke:var(--muted);stroke-width:4;stroke-linecap:round}
-#brett .pt{fill:var(--surface2);stroke:var(--border);stroke-width:2;cursor:pointer}
-#brett .pt:hover{fill:var(--accent-soft)}
-#brett .s1{fill:#2c2c30;stroke:#0f0f10;stroke-width:2.5;cursor:pointer}
-#brett .s2{fill:#f0ede5;stroke:#8f8a7d;stroke-width:2.5;cursor:pointer}
-#brett .sel{stroke:var(--accent);stroke-width:6}
-#brett .tgt{fill:var(--accent-soft);stroke:var(--accent);stroke-width:3}
-#brett .rm{stroke:var(--danger);stroke-width:6;animation:pulse 1s infinite}
-@keyframes pulse{50%{stroke-opacity:.35}}
-#status{font-size:1.15rem;font-weight:700;min-height:1.5em;text-align:center}
-.stone-ico{display:inline-block;width:.85em;height:.85em;border-radius:50%;vertical-align:-.08em;margin-right:.3em;border:2px solid #666}
-.stone-ico.i1{background:#2c2c30}.stone-ico.i2{background:#f0ede5}
+.brett{width:min(94vw,600px,calc(100vh - 300px));min-width:290px}
+#brett{
+  display:block;width:100%;border-radius:4px;background:linear-gradient(150deg,rgba(255,236,196,.62),rgba(236,200,146,.5));
+  box-shadow:0 0 0 2px var(--holz-kante),0 1px 0 3px rgba(255,255,255,.12);
+}
+[data-theme="dark"] #brett{background:linear-gradient(150deg,rgba(255,226,176,.3),rgba(220,180,120,.2))}
+#brett .netz{fill:none;stroke:#59371b;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+#brett .netz.licht{stroke:rgba(255,248,230,.4);transform:translate(1px,2.5px)}
+[data-theme="dark"] #brett .netz{stroke:#1f1208}
+[data-theme="dark"] #brett .netz.licht{stroke:rgba(255,240,210,.12)}
+#brett .loch{fill:#59371b}
+[data-theme="dark"] #brett .loch{fill:#1f1208}
+#brett .taste{fill:transparent;outline:0}
+#brett .taste.an{cursor:pointer}
+#brett .taste:focus-visible{stroke:var(--accent);stroke-width:5}
+#brett .marke{fill:none;pointer-events:none}
+#brett .marke.sel{stroke:#1f7a68;stroke-width:8}
+#brett .marke.tgt{fill:#1f7a68;stroke:#fff;stroke-opacity:.55;stroke-width:3}
+#brett .marke.rm{stroke:#c0392e;stroke-width:8;animation:puls 1.6s ease-in-out infinite}
+#brett .marke.last{stroke:#dcaa3c;stroke-width:6}
+#brett .marke.mill{stroke:#dcaa3c;stroke-width:8}
+@keyframes puls{50%{stroke-opacity:.35}}
+#brett .st{pointer-events:none}
+.vorrat{display:flex;justify-content:center;gap:3px;min-height:18px;margin-top:3px}
+.stat .vorrat .stein{width:13px;height:13px;margin:0}
+@media (hover:hover){#brett .taste.an:hover{fill:rgba(31,122,104,.22)}}
 </style>
 </head>
 <body>
 
 <header class="topbar">
-  <a class="icon-btn" href="../index.html" title="Zur Übersicht">🏠</a>
-  <h1><span>⚪</span> Mühle</h1>
+  <a class="icon-btn ic-heim" href="../index.html" title="Zur Spielesammlung"></a>
+  <h1><img src="../bilder/muehle.svg" alt="" width="38" height="38"><span>Mühle</span></h1>
   <div class="actions">
-    <button class="icon-btn" id="btn-undo" title="Zug zurücknehmen">↩️</button>
-    <button class="icon-btn" id="btn-new" title="Neues Spiel">🔄</button>
-    <button class="icon-btn" id="btn-settings" title="Einstellungen">⚙️</button>
-    <button class="icon-btn" id="btn-theme" title="Hell/Dunkel">🌙</button>
-    <button class="icon-btn" id="btn-fs" title="Vollbild">⛶</button>
+    <button class="icon-btn ic-zurueck" id="btn-undo" title="Zug zurücknehmen"></button>
+    <button class="icon-btn ic-neu" id="btn-new" title="Neues Spiel"></button>
+    <button class="icon-btn ic-einst" id="btn-settings" title="Einstellungen"></button>
+    <button class="icon-btn ic-mond" id="btn-theme" title="Hell/Dunkel umschalten"></button>
+    <button class="icon-btn ic-voll" id="btn-fs" title="Vollbild an/aus"></button>
   </div>
 </header>
 
 <main class="page center">
   <div class="hud">
-    <div class="stat" id="st1"><b id="h-s1">9</b><span id="h-n1">⚫ Du</span></div>
-    <div class="stat" id="st2"><b id="h-s2">9</b><span id="h-n2">⚪ Computer</span></div>
+    <div class="stat" id="st1"><b id="h-s1"></b><span><i class="stein schwarz"></i><span id="h-n1"></span></span><div class="vorrat" id="v1"></div></div>
+    <div class="stat" id="st2"><b id="h-s2"></b><span><i class="stein weiss"></i><span id="h-n2"></span></span><div class="vorrat" id="v2"></div></div>
   </div>
-  <div id="status"></div>
-  <svg id="brett" viewBox="0 0 700 700"></svg>
+  <div class="status" id="status"></div>
+  <div class="brett"><svg id="brett" viewBox="0 0 700 700"></svg></div>
   <details class="rules">
-    <summary>📖 Spielregeln</summary>
+    <summary><i class="ic ic-buch"></i>Spielregeln</summary>
     <p><b>1. Setzen:</b> Beide setzen abwechselnd je 9 Steine auf freie Punkte.<br>
     <b>2. Ziehen:</b> Danach werden Steine entlang der Linien auf freie Nachbarpunkte gezogen.<br>
     <b>3. Mühle:</b> Drei eigene Steine in einer Linie bilden eine Mühle – du darfst einen
@@ -53,47 +67,48 @@
     andere gibt).<br>
     <b>4. Springen:</b> Wer nur noch 3 Steine hat, darf auf beliebige freie Punkte springen.</p>
     <p>Verloren hat, wer weniger als 3 Steine übrig hat oder am Zug ist und nicht mehr
-    ziehen kann. Tipp: Eine „Zwickmühle" – zwei Mühlen, die sich abwechselnd öffnen und
-    schließen – entscheidet fast jedes Spiel.</p>
+    ziehen kann. Unentschieden endet die Partie, wenn dieselbe Stellung zum dritten Mal
+    entsteht oder 50 Züge lang keine Mühle geschlossen wird. Tipp: Eine „Zwickmühle“ –
+    zwei Mühlen, die sich abwechselnd öffnen und schließen – entscheidet fast jedes Spiel.</p>
   </details>
 </main>
 
 <div class="overlay" id="ov-settings" data-dismiss>
   <div class="panel">
     <h2>Einstellungen</h2>
-    <div class="field"><label>Modus</label>
-      <div class="seg" id="s-mode">
-        <button data-value="cpu" class="active">Gegen Computer</button>
-        <button data-value="2p">2 Spieler</button>
+    <div class="field"><span class="titel">Modus</span>
+      <div class="seg" data-cfg="mode">
+        <button data-value="cpu">Gegen Computer</button>
+        <button data-value="2p">Zu zweit</button>
       </div>
     </div>
-    <div class="field" id="f-level"><label>Computer-Stärke</label>
-      <div class="seg" id="s-level">
+    <div class="field" data-wenn="mode=cpu"><span class="titel">Computer-Stärke</span>
+      <div class="seg" data-cfg="level">
         <button data-value="1">Leicht</button>
-        <button data-value="2" class="active">Mittel</button>
+        <button data-value="2">Mittel</button>
         <button data-value="3">Schwer</button>
       </div>
     </div>
-    <div class="field" id="f-color"><label>Deine Farbe</label>
-      <div class="seg" id="s-color">
-        <button data-value="1" class="active">⚫ Schwarz (beginnt)</button>
-        <button data-value="2">⚪ Weiß</button>
+    <div class="field" data-wenn="mode=cpu"><span class="titel">Deine Farbe</span>
+      <div class="seg" data-cfg="color">
+        <button data-value="1">Schwarz (beginnt)</button>
+        <button data-value="2">Weiß</button>
       </div>
     </div>
     <div class="panel-buttons">
-      <button class="btn" onclick="SG.close('ov-settings')">Schließen</button>
+      <button class="btn" data-zu>Schließen</button>
       <button class="btn primary" id="btn-apply">Neu starten</button>
     </div>
   </div>
 </div>
 
-<div class="overlay" id="ov-result">
+<div class="overlay" id="ov-result" data-dismiss>
   <div class="panel result">
     <div class="big" id="r-title"></div>
     <p id="r-text"></p>
-    <div class="panel-buttons" style="justify-content:center">
-      <button class="btn" onclick="SG.close('ov-result')">Ansehen</button>
-      <button class="btn primary" onclick="SG.close('ov-result');newGame()">Nochmal</button>
+    <div class="panel-buttons">
+      <button class="btn" data-zu>Ansehen</button>
+      <button class="btn primary" id="btn-nochmal" data-zu>Nochmal</button>
     </div>
   </div>
 </div>
@@ -119,17 +134,22 @@ var COORDS = [
   [0,3],[1,3],[2,3],[4,3],[5,3],[6,3],
   [2,4],[3,4],[4,4],[1,5],[3,5],[5,5],[0,6],[3,6],[6,6]
 ];
-var cfg = SG.load("mu-cfg", {mode:"cpu", level:2, color:1});
-var board, toPlace, current, removalPending, selected, over, undoStack;
-var svg = document.getElementById("brett");
+/* Zu jedem Punkt die beiden Mühlen, in denen er liegt */
+var MILLS_VON = COORDS.map(function(_, i){ return MILLS.filter(function(m){ return m.indexOf(i) >= 0; }); });
+
+var cfg = SG.einstellungen("mu-cfg", {mode:"cpu", level:2, color:1}, newGame);
+var board, toPlace, current, removalPending, selected, over, undoStack, letzter, ruhe, bekannt, muehle;
+var svg = SG.id("brett");
+
+function cpuDran(){ return cfg.mode === "cpu" && current !== cfg.color; }
 
 function newGame(){
+  SG.stopp(); SG.close("ov-result");
   board = new Array(24).fill(0);
   toPlace = [9, 9];
-  current = 1; removalPending = false; selected = -1; over = false;
+  current = 1; removalPending = false; selected = -1; over = false; letzter = -1; ruhe = 0; bekannt = {}; muehle = null;
   undoStack = [];
-  render();
-  maybeCpu();
+  render(); weiter();
 }
 
 /* ---- Regeln ---- */
@@ -139,11 +159,13 @@ function countStones(b, p){
   return s;
 }
 function inMill(b, i){
-  var p = b[i];
-  if (!p) return false;
-  return MILLS.some(function(m){
-    return m.indexOf(i) >= 0 && b[m[0]] === p && b[m[1]] === p && b[m[2]] === p;
-  });
+  var p = b[i], l = MILLS_VON[i];
+  if (!p) return null;
+  for (var k = 0; k < l.length; k++){
+    var m = l[k];
+    if (b[m[0]] === p && b[m[1]] === p && b[m[2]] === p) return m;
+  }
+  return null;
 }
 function removableStones(b, p){
   var all = [], free = [];
@@ -155,261 +177,184 @@ function removableStones(b, p){
   return free.length ? free : all;
 }
 function isFlying(b, p, tp){ return tp[p-1] === 0 && countStones(b, p) === 3; }
-
-function moveTargets(b, i, p, tp){
-  if (isFlying(b, p, tp)){
-    var out = [];
-    for (var j = 0; j < 24; j++) if (!b[j]) out.push(j);
-    return out;
-  }
-  return ADJ[i].filter(function(j){ return !b[j]; });
+function moveTargets(b, i, springt){
+  var aus = [], j;
+  if (springt){ for (j = 0; j < 24; j++) if (!b[j]) aus.push(j); return aus; }
+  for (j = 0; j < ADJ[i].length; j++) if (!b[ADJ[i][j]]) aus.push(ADJ[i][j]);
+  return aus;
 }
-
-function genActions(st, p){
-  var acts = [], base = [], i, j;
-  if (st.toPlace[p-1] > 0){
-    for (i = 0; i < 24; i++) if (!st.board[i]) base.push({from:-1, to:i});
-  } else {
-    for (i = 0; i < 24; i++){
-      if (st.board[i] !== p) continue;
-      var tg = moveTargets(st.board, i, p, st.toPlace);
-      for (j = 0; j < tg.length; j++) base.push({from:i, to:tg[j]});
+function genActions(b, tp, p){
+  var acts = [], i, j;
+  function pruefe(von, nach){
+    if (von >= 0) b[von] = 0;
+    b[nach] = p;
+    if (inMill(b, nach)) removableStones(b, 3 - p).forEach(function(r){ acts.push({from:von, to:nach, remove:r}); });
+    else acts.push({from:von, to:nach, remove:-1});
+    b[nach] = 0;
+    if (von >= 0) b[von] = p;
+  }
+  if (tp[p-1] > 0){ for (i = 0; i < 24; i++) if (!b[i]) pruefe(-1, i); }
+  else {
+    var springt = isFlying(b, p, tp);
+    for (i = 0; i < 24; i++) if (b[i] === p){
+      var tg = moveTargets(b, i, springt);
+      for (j = 0; j < tg.length; j++) pruefe(i, tg[j]);
     }
   }
-  base.forEach(function(a){
-    if (a.from >= 0) st.board[a.from] = 0;
-    st.board[a.to] = p;
-    var mill = inMill(st.board, a.to);
-    if (mill){
-      removableStones(st.board, 3 - p).forEach(function(r){
-        acts.push({from:a.from, to:a.to, remove:r});
-      });
-    } else {
-      acts.push({from:a.from, to:a.to, remove:-1});
-    }
-    st.board[a.to] = 0;
-    if (a.from >= 0) st.board[a.from] = p;
-  });
   return acts;
 }
-
-function applyAction(st, p, a){
-  var b = st.board.slice(), tp = st.toPlace.slice();
-  if (a.from < 0) tp[p-1]--;
-  else b[a.from] = 0;
-  b[a.to] = p;
-  if (a.remove >= 0) b[a.remove] = 0;
-  return {board:b, toPlace:tp};
+function hasLost(p){
+  if (toPlace[p-1] > 0) return false;
+  if (countStones(board, p) < 3) return true;
+  return !genActions(board, toPlace, p).length;
 }
 
-function hasLost(st, p){
-  if (st.toPlace[p-1] === 0 && countStones(st.board, p) < 3) return true;
-  return genActions(st, p).length === 0;
-}
-
-/* ---- KI ---- */
-function countMills(b, p){
-  var s = 0;
-  MILLS.forEach(function(m){
-    if (b[m[0]] === p && b[m[1]] === p && b[m[2]] === p) s++;
-  });
-  return s;
-}
-function almostMills(b, p){
-  var s = 0;
-  MILLS.forEach(function(m){
-    var own = 0, empty = 0;
-    m.forEach(function(i){
-      if (b[i] === p) own++;
-      else if (!b[i]) empty++;
-    });
-    if (own === 2 && empty === 1) s++;
-  });
-  return s;
-}
-function mobility(st, p){
-  if (st.toPlace[p-1] > 0) return 0;
-  var s = 0;
-  for (var i = 0; i < 24; i++){
-    if (st.board[i] !== p) continue;
-    s += ADJ[i].filter(function(j){ return !st.board[j]; }).length;
+/* ---- Computer ---- */
+function evaluate(b, tp, me){
+  var op = 3 - me, s = (tp[me-1] - tp[op-1]) * 26, i, k;
+  var zMe = tp[me-1] === 0, zOp = tp[op-1] === 0;
+  for (i = 0; i < 24; i++){
+    var v = b[i];
+    if (!v) continue;
+    var wer = v === me ? 1 : -1;
+    s += 26 * wer;
+    if (wer > 0 ? zMe : zOp){ var a = ADJ[i]; for (k = 0; k < a.length; k++) if (!b[a[k]]) s += 2 * wer; }
+  }
+  for (k = 0; k < 16; k++){
+    var m = MILLS[k], x = b[m[0]], y = b[m[1]], z = b[m[2]];
+    var e = (x === me) + (y === me) + (z === me), f = (x === op) + (y === op) + (z === op);
+    if (!f) s += e === 3 ? 12 : e === 2 ? 6 : 0;
+    else if (!e) s -= f === 3 ? 12 : f === 2 ? 6 : 0;
   }
   return s;
 }
-function evalState(st, me){
-  var op = 3 - me;
-  var material = (countStones(st.board, me) + st.toPlace[me-1]) -
-                 (countStones(st.board, op) + st.toPlace[op-1]);
-  return material * 26 +
-    (countMills(st.board, me) - countMills(st.board, op)) * 12 +
-    (almostMills(st.board, me) - almostMills(st.board, op)) * 6 +
-    (mobility(st, me) - mobility(st, op)) * 2;
+function mitZug(b, tp, p, a, tu){
+  if (a.from < 0) tp[p-1]--; else b[a.from] = 0;
+  b[a.to] = p;
+  if (a.remove >= 0) b[a.remove] = 0;
+  var v = tu();
+  if (a.remove >= 0) b[a.remove] = 3 - p;
+  b[a.to] = 0;
+  if (a.from < 0) tp[p-1]++; else b[a.from] = p;
+  return v;
 }
-
-function minimax(st, p, me, depth, alpha, beta){
-  if (st.toPlace[p-1] === 0 && countStones(st.board, p) < 3)
-    return p === me ? -100000 - depth : 100000 + depth;
-  var acts = genActions(st, p);
-  if (!acts.length) return p === me ? -100000 - depth : 100000 + depth;
-  if (depth === 0) return evalState(st, me);
-  /* Entfernende Züge zuerst – bessere Beschneidung */
-  acts.sort(function(a, b){ return (b.remove >= 0) - (a.remove >= 0); });
+function minimax(b, tp, p, me, depth, alpha, beta){
+  var verloren = p === me ? -100000 - depth : 100000 + depth;
+  if (tp[p-1] === 0 && countStones(b, p) < 3) return verloren;
+  var acts = genActions(b, tp, p);
+  if (!acts.length) return verloren;
+  if (depth === 0) return evaluate(b, tp, me);
+  acts.sort(function(x, y){ return (y.remove >= 0) - (x.remove >= 0); }); /* Mühlen zuerst */
   var best = p === me ? -Infinity : Infinity;
   for (var i = 0; i < acts.length; i++){
-    var v = minimax(applyAction(st, p, acts[i]), 3 - p, me, depth - 1, alpha, beta);
-    if (p === me){
-      if (v > best) best = v;
-      if (v > alpha) alpha = v;
-    } else {
-      if (v < best) best = v;
-      if (v < beta) beta = v;
-    }
+    var v = mitZug(b, tp, p, acts[i], function(){ return minimax(b, tp, 3 - p, me, depth - 1, alpha, beta); });
+    if (p === me){ if (v > best) best = v; if (v > alpha) alpha = v; }
+    else { if (v < best) best = v; if (v < beta) beta = v; }
     if (alpha >= beta) break;
   }
   return best;
 }
-
-function cpuColor(){ return 3 - cfg.color; }
-
-function maybeCpu(){
-  if (over || cfg.mode !== "cpu" || current !== cpuColor() || removalPending) return;
-  setStatus("Computer denkt …");
-  setTimeout(function(){
-    if (over || cfg.mode !== "cpu" || current !== cpuColor() || removalPending) return;
-    var me = current;
-    var st = {board:board, toPlace:toPlace};
-    var acts = genActions(st, me);
-    if (!acts.length){ endTurnChecks(); return; }
-    var choice;
-    if (cfg.level === 1 && Math.random() < 0.4){
-      choice = acts[Math.floor(Math.random() * acts.length)];
-    } else {
-      var depth = cfg.level === 1 ? 1 : cfg.level === 2 ? 2 : 3;
-      if (toPlace[me-1] > 0 && depth > 2) depth = 2; /* Setzphase: Verzweigung begrenzen */
-      var best = -Infinity, bestActs = [];
-      acts.forEach(function(a){
-        var v = minimax(applyAction(st, me, a), 3 - me, me, depth - 1, -Infinity, Infinity);
-        if (v > best){ best = v; bestActs = [a]; }
-        else if (v === best) bestActs.push(a);
-      });
-      choice = bestActs[Math.floor(Math.random() * bestActs.length)];
-    }
-    execCpu(choice);
-  }, 350);
+function cpuZug(){
+  var b = board.slice(), tp = toPlace.slice(), me = current, acts = genActions(b, tp, me), level = +cfg.level;
+  if (level === 1 && Math.random() < 0.4) return SG.zufall(acts);
+  var depth = level === 3 && tp[me-1] > 0 ? 2 : level; /* Setzphase: sehr viele Möglichkeiten */
+  return SG.beste(acts, function(a, alpha){
+    return mitZug(b, tp, me, a, function(){
+      var malus = (bekannt[(3 - me) + b.join("")] || 0) * 5; /* nicht im Kreis ziehen */
+      return minimax(b, tp, 3 - me, me, depth - 1, alpha + malus, Infinity) - malus;
+    });
+  });
 }
 
-function execCpu(a){
-  var me = current;
-  snapshot();
-  if (a.from < 0) toPlace[me-1]--;
-  else board[a.from] = 0;
-  board[a.to] = me;
-  render();
-  if (a.remove >= 0){
-    setStatus("💻 Mühle! Der Computer entfernt einen Stein …");
-    setTimeout(function(){
-      board[a.remove] = 0;
-      finishTurn();
-    }, 900);
-  } else {
-    finishTurn();
-  }
-}
-
-/* ---- Menschliche Züge ---- */
-function onPoint(i){
-  if (over) return;
-  if (cfg.mode === "cpu" && current === cpuColor()) return;
-  if (removalPending){
-    var opp = 3 - current;
-    if (board[i] === opp && removableStones(board, opp).indexOf(i) >= 0){
-      board[i] = 0;
-      removalPending = false;
-      finishTurn();
-    }
+/* ---- Spielablauf ---- */
+function weiter(){
+  merke();
+  var st = current === 1 ? "schwarz" : "weiss", nm = names()[current - 1];
+  if (cpuDran()){
+    SG.status("Computer überlegt …", st);
+    SG.spaeter(function(){ execCpu(cpuZug()); }, 750);
     return;
   }
-  if (toPlace[current-1] > 0){
-    if (board[i]) return;
-    snapshot();
-    board[i] = current;
-    toPlace[current-1]--;
-    afterOwnMove(i);
-    return;
-  }
-  if (board[i] === current){
-    selected = selected === i ? -1 : i;
-    render();
-    return;
-  }
-  if (selected >= 0 && !board[i]){
-    if (moveTargets(board, selected, current, toPlace).indexOf(i) < 0) return;
-    snapshot();
-    board[selected] = 0;
-    board[i] = current;
-    selected = -1;
-    afterOwnMove(i);
-  }
+  SG.status(SG.amZug(nm) + (toPlace[current-1] > 0 ? " – Stein setzen" : isFlying(board, current, toPlace) ? " – du darfst springen" : " – Stein ziehen"), st);
 }
-
-function afterOwnMove(i){
-  if (inMill(board, i)){
-    removalPending = true;
-    render();
-    setStatus("⭐ Mühle! Entferne einen gegnerischen Stein (rot markiert).");
-    return;
-  }
-  finishTurn();
-}
-
-function finishTurn(){
-  removalPending = false;
-  selected = -1;
-  endTurnChecks();
-}
-
-function endTurnChecks(){
-  var opp = 3 - current;
-  var st = {board:board, toPlace:toPlace};
-  if (hasLost(st, opp)){
-    over = true;
-    render();
-    declareWinner(current);
-    return;
-  }
-  current = opp;
-  render();
-  maybeCpu();
-}
-
-function declareWinner(winner){
-  var nm = names();
-  var winName = winner === 1 ? nm[0] : nm[1];
-  var title = winName === "Du" ? "🎉 Du gewinnst!" :
-              winName === "Computer" ? "💻 Der Computer gewinnt" :
-              "🎉 " + winName + " gewinnt!";
-  setStatus(title);
-  document.getElementById("r-title").textContent = title;
-  document.getElementById("r-text").textContent =
-    "⚫ " + countStones(board, 1) + " : " + countStones(board, 2) + " ⚪ Steine übrig";
-  setTimeout(function(){ SG.open("ov-result"); }, 700);
-}
-
-/* ---- Undo ---- */
-function snapshot(){
-  undoStack.push({board:board.slice(), toPlace:toPlace.slice(), current:current});
+function setze(von, nach){
+  undoStack.push({board:board.slice(), toPlace:toPlace.slice(), current:current, ruhe:ruhe, letzter:letzter});
   if (undoStack.length > 200) undoStack.shift();
+  if (von < 0) toPlace[current-1]--; else board[von] = 0;
+  board[nach] = current;
+  letzter = nach; selected = -1; muehle = inMill(board, nach);
+  ruhe = von < 0 || muehle ? 0 : ruhe + 1;
+  if (von < 0 || muehle) bekannt = {};
 }
+function execCpu(a){
+  setze(a.from, a.to);
+  render(a.from);
+  if (a.remove < 0) return finishTurn(true);
+  SG.status("Mühle! Der Computer nimmt einen Stein …", current === 1 ? "schwarz" : "weiss");
+  SG.spaeter(function(){ nimm(a.remove); }, 1300);
+}
+function nimm(i){
+  var el = steinEl(i);
+  board[i] = 0; removalPending = false; muehle = null;
+  if (el && !SG.ruhig()){
+    var g = el.cloneNode(true);
+    svg.appendChild(g);
+    SG.animiere(g, [{opacity:1}, {opacity:0}], 380, {fill:"forwards"});
+    SG.spaeter(function(){ g.remove(); }, 380);
+  }
+  finishTurn(false);
+}
+
+function onPoint(i){
+  if (over || cpuDran()) return;
+  if (removalPending){
+    if (removableStones(board, 3 - current).indexOf(i) >= 0) nimm(i);
+    return;
+  }
+  if (toPlace[current-1] > 0){ if (!board[i]) zieh(-1, i); return; }
+  if (board[i] === current){ selected = selected === i ? -1 : i; render(); return; }
+  if (selected >= 0 && !board[i] && moveTargets(board, selected, isFlying(board, current, toPlace)).indexOf(i) >= 0) zieh(selected, i);
+}
+function zieh(von, nach){
+  setze(von, nach);
+  removalPending = !!muehle;
+  render(von);
+  if (!muehle) return finishTurn(true);
+  SG.status("Mühle! Nimm einen rot markierten Stein weg.", current === 1 ? "schwarz" : "weiss");
+}
+
+function finishTurn(schonGezeichnet){
+  var opp = 3 - current, sieger = 0, grund = "";
+  if (hasLost(opp)) sieger = current;
+  else {
+    current = opp;
+    var k = current + board.join("");
+    bekannt[k] = (bekannt[k] || 0) + 1;
+    if (toPlace[0] + toPlace[1] === 0){
+      if (bekannt[k] >= 3) grund = "Dieselbe Stellung stand zum dritten Mal auf dem Brett.";
+      else if (ruhe >= 100) grund = "50 Züge lang wurde keine Mühle geschlossen.";
+    }
+  }
+  over = !!(sieger || grund);
+  if (schonGezeichnet) markiere(); else render();
+  if (!over) return weiter();
+  SG.vergiss("mu-stand");
+  if (grund){ SG.status("Unentschieden"); return SG.ergebnis("remis", "Unentschieden", grund, 900); }
+  var name = names()[sieger - 1], titel = SG.siegtitel(name);
+  SG.status(titel, sieger === 1 ? "schwarz" : "weiss");
+  SG.ergebnis(name === "Computer" ? "aus" : "sieg", titel,
+    countStones(board, 3 - sieger) < 3 ? "Dem Gegner bleiben nur noch zwei Steine." : "Der Gegner kann nicht mehr ziehen.", 1100);
+}
+
 function undoMove(){
-  if (!undoStack.length) return;
+  var cpu = cfg.mode === "cpu";
+  if (cpu ? !undoStack.some(function(s){ return s.current === cfg.color; }) : !undoStack.length) return;
+  SG.stopp();
   var s;
-  do {
-    s = undoStack.pop();
-  } while (undoStack.length && cfg.mode === "cpu" && s.current !== cfg.color);
-  board = s.board; toPlace = s.toPlace; current = s.current;
-  removalPending = false; selected = -1; over = false;
-  render();
-  maybeCpu();
+  do { s = undoStack.pop(); } while (cpu && s.current !== cfg.color);
+  board = s.board; toPlace = s.toPlace; current = s.current; ruhe = s.ruhe || 0; letzter = s.letzter;
+  removalPending = false; selected = -1; over = false; bekannt = {}; muehle = null;
+  render(); weiter();
 }
 
 /* ---- Darstellung ---- */
@@ -417,90 +362,87 @@ function names(){
   if (cfg.mode !== "cpu") return ["Spieler 1", "Spieler 2"];
   return cfg.color === 1 ? ["Du", "Computer"] : ["Computer", "Du"];
 }
-function setStatus(t){ document.getElementById("status").textContent = t; }
+function px(i){ return 60 + COORDS[i][0] * 580 / 6; }
+function py(i){ return 60 + COORDS[i][1] * 580 / 6; }
+function steinEl(i){ return svg.querySelector('.st[data-i="' + i + '"]'); }
 
-function buildBoard(){
-  var html = "";
-  /* Linien: drei Quadrate + Verbindungen */
-  [[50,50,650,650],[150,150,550,550],[250,250,450,450]].forEach(function(q){
-    html += '<rect class="grid-line" x="' + q[0] + '" y="' + q[1] +
-      '" width="' + (q[2]-q[0]) + '" height="' + (q[3]-q[1]) + '" fill="none"/>';
+(function(){
+  function ecke(k){ var a = 60 + k * 580 / 6, b = 700 - a; return "M" + a + " " + a + "H" + b + "V" + b + "H" + a + "Z"; }
+  var netz = ecke(0) + ecke(1) + ecke(2) + "M350 60V" + py(7) + "M350 " + py(16) + "V640M60 350H" + px(11) + "M" + px(12) + " 350H640";
+  var h = '<defs><radialGradient id="g1" cx=".36" cy=".28" r=".8"><stop offset="0" stop-color="#5d5e68"/><stop offset=".85" stop-color="#25252c"/></radialGradient>' +
+    '<radialGradient id="g2" cx=".36" cy=".28" r=".8"><stop offset="0" stop-color="#fffaf0"/><stop offset=".85" stop-color="#dccfb5"/></radialGradient></defs>' +
+    '<path class="netz licht" d="' + netz + '"/><path class="netz" d="' + netz + '"/>';
+  COORDS.forEach(function(_, i){ h += '<circle class="loch" cx="' + px(i) + '" cy="' + py(i) + '" r="11"/>'; });
+  h += '<g id="steine"></g><g id="marken"></g>';
+  COORDS.forEach(function(_, i){ h += '<circle class="taste" data-p="' + i + '" role="button" tabindex="0" cx="' + px(i) + '" cy="' + py(i) + '" r="46"/>'; });
+  svg.innerHTML = h;
+  svg.addEventListener("click", function(e){ if (e.target.dataset.p) onPoint(+e.target.dataset.p); });
+  svg.addEventListener("keydown", function(e){
+    if (e.target.dataset.p && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); onPoint(+e.target.dataset.p); }
   });
-  [[350,50,350,250],[350,450,350,650],[50,350,250,350],[450,350,650,350]].forEach(function(l){
-    html += '<line class="grid-line" x1="' + l[0] + '" y1="' + l[1] + '" x2="' + l[2] + '" y2="' + l[3] + '"/>';
-  });
-  COORDS.forEach(function(c, i){
-    html += '<circle id="pt' + i + '" cx="' + (50 + c[0]*100) + '" cy="' + (50 + c[1]*100) + '" r="26" class="pt"/>';
-  });
-  svg.innerHTML = html;
-  COORDS.forEach(function(c, i){
-    document.getElementById("pt" + i).addEventListener("click", function(){ onPoint(i); });
-  });
+})();
+
+/* von: Ausgangspunkt des letzten Zugs (-1 = neu gesetzt, undefined = keine Bewegung) */
+function render(von){
+  var h = "";
+  for (var i = 0; i < 24; i++) if (board[i]){
+    var x = px(i), y = py(i), hell = board[i] === 2;
+    h += '<g class="st" data-i="' + i + '"><circle cx="' + x + '" cy="' + (y + 6) + '" r="36" fill="#000" opacity=".28"/><circle cx="' + x + '" cy="' + (y + 3) + '" r="36" fill="' + (hell ? "#a5946f" : "#0b0b0e") + '"/>' +
+      '<circle cx="' + x + '" cy="' + y + '" r="36" fill="url(#g' + board[i] + ')"/><circle cx="' + x + '" cy="' + y + '" r="24" fill="none" stroke="' + (hell ? "#a5946f" : "#000") + '" stroke-opacity=".45" stroke-width="3"/></g>';
+  }
+  SG.id("steine").innerHTML = h;
+  if (von !== undefined){
+    var el = steinEl(letzter);
+    if (von < 0){
+      el.style.transformOrigin = px(letzter) + "px " + py(letzter) + "px";
+      SG.animiere(el, [{opacity:0, transform:"translateY(-26px) scale(1.12)"}, {opacity:1, transform:"none"}], 260);
+    } else SG.bewege(el, px(von) - px(letzter), py(von) - py(letzter), 380);
+  }
+  markiere();
 }
-
-function render(){
-  if (!svg.children.length) buildBoard();
-  var targets = selected >= 0 ? moveTargets(board, selected, current, toPlace) : [];
-  var removables = removalPending ? removableStones(board, 3 - current) : [];
+function markiere(){
+  var h = "", weg = removalPending ? removableStones(board, 3 - current) : [];
+  var ziele = selected >= 0 ? moveTargets(board, selected, isFlying(board, current, toPlace)) : [];
+  function ring(i, kl, r){ h += '<circle class="marke ' + kl + '" cx="' + px(i) + '" cy="' + py(i) + '" r="' + r + '"/>'; }
+  if (muehle) muehle.forEach(function(i){ if (board[i]) ring(i, "mill", 40); });
+  else if (letzter >= 0 && board[letzter]) ring(letzter, "last", 39);
+  weg.forEach(function(i){ ring(i, "rm", 41); });
+  if (selected >= 0) ring(selected, "sel", 41);
+  ziele.forEach(function(i){ ring(i, "tgt", 17); });
+  SG.id("marken").innerHTML = h;
+  var ich = !over && !cpuDran(), setzen = toPlace[current-1] > 0;
   for (var i = 0; i < 24; i++){
-    var el = document.getElementById("pt" + i);
-    var cls = board[i] === 1 ? "s1" : board[i] === 2 ? "s2" : "pt";
-    if (i === selected) cls += " sel";
-    if (targets.indexOf(i) >= 0) cls += " tgt";
-    if (removables.indexOf(i) >= 0) cls += " rm";
-    el.setAttribute("class", cls);
-    el.setAttribute("r", board[i] ? 30 : 22);
+    var f = svg.querySelector('[data-p="' + i + '"]');
+    var an = ich && (removalPending ? weg.indexOf(i) >= 0 : setzen ? !board[i] : board[i] === current || ziele.indexOf(i) >= 0);
+    f.classList.toggle("an", an);
+    f.setAttribute("aria-label", "Punkt " + (i + 1) + (board[i] ? board[i] === 1 ? ", schwarz" : ", weiß" : ", frei"));
   }
-  var nm = names();
-  document.getElementById("h-n1").textContent = "⚫ " + nm[0];
-  document.getElementById("h-n2").textContent = "⚪ " + nm[1];
-  document.getElementById("h-s1").textContent = toPlace[0] > 0
-    ? countStones(board, 1) + " (+" + toPlace[0] + ")"
-    : countStones(board, 1);
-  document.getElementById("h-s2").textContent = toPlace[1] > 0
-    ? countStones(board, 2) + " (+" + toPlace[1] + ")"
-    : countStones(board, 2);
-  document.getElementById("st1").classList.toggle("turn", !over && current === 1);
-  document.getElementById("st2").classList.toggle("turn", !over && current === 2);
-  if (!over && !removalPending){
-    var name = current === 1 ? nm[0] : nm[1];
-    var verb = name === "Du" ? "bist" : "ist";
-    var phase = toPlace[current-1] > 0
-      ? " – setzen (noch " + toPlace[current-1] + ")"
-      : isFlying(board, current, toPlace) ? " – springen erlaubt!" : " – ziehen";
-    if (!(cfg.mode === "cpu" && current === cpuColor()))
-      setStatus((current === 1 ? "⚫ " : "⚪ ") + name + " " + verb + " am Zug" + phase);
-  }
+  [1, 2].forEach(function(p){
+    SG.text("h-s" + p, countStones(board, p));
+    SG.id("v" + p).innerHTML = ('<i class="stein ' + (p === 1 ? "schwarz" : "weiss") + '"></i>').repeat(toPlace[p-1]);
+    SG.id("v" + p).title = "Noch zu setzen: " + toPlace[p-1];
+  });
+  SG.paar(names(), over ? 0 : current);
 }
 
-/* ---- Einstellungen ---- */
-function syncFields(){
-  var cpu = SG.segVal(document.getElementById("s-mode")) === "cpu";
-  document.getElementById("f-level").style.display = cpu ? "" : "none";
-  document.getElementById("f-color").style.display = cpu ? "" : "none";
+function merke(){
+  if (undoStack.length) SG.save("mu-stand", {b:board, t:toPlace, c:current, r:ruhe, l:letzter, k:bekannt, u:undoStack.slice(-40)});
+  else SG.vergiss("mu-stand");
 }
-["s-mode","s-level","s-color"].forEach(function(id){ SG.seg(document.getElementById(id), syncFields); });
-document.getElementById("btn-settings").addEventListener("click", function(){
-  SG.segSet(document.getElementById("s-mode"), cfg.mode);
-  SG.segSet(document.getElementById("s-level"), cfg.level);
-  SG.segSet(document.getElementById("s-color"), cfg.color);
-  syncFields();
-  SG.open("ov-settings");
-});
-document.getElementById("btn-apply").addEventListener("click", function(){
-  cfg = {
-    mode: SG.segVal(document.getElementById("s-mode")),
-    level: +SG.segVal(document.getElementById("s-level")),
-    color: +SG.segVal(document.getElementById("s-color"))
-  };
-  SG.save("mu-cfg", cfg);
-  SG.close("ov-settings");
-  newGame();
-});
-document.getElementById("btn-new").addEventListener("click", newGame);
-document.getElementById("btn-undo").addEventListener("click", undoMove);
+function fortsetzen(){
+  var s = SG.load("mu-stand", null);
+  if (!s || !s.b || s.b.length !== 24) return false;
+  board = s.b; toPlace = s.t; current = s.c; ruhe = s.r; letzter = s.l; bekannt = s.k; undoStack = s.u;
+  if (hasLost(current)) return false;
+  over = false; removalPending = false; selected = -1; muehle = null;
+  render(); weiter();
+  return true;
+}
 
-newGame();
+SG.id("btn-new").addEventListener("click", newGame);
+SG.id("btn-nochmal").addEventListener("click", newGame);
+SG.id("btn-undo").addEventListener("click", undoMove);
+if (!fortsetzen()) newGame();
 </script>
 </body>
 </html>

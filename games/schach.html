@@ -3,74 +3,63 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fffdf9">
 <title>Schach – Spielesammlung</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♟️</text></svg>">
+<link rel="icon" type="image/svg+xml" href="../bilder/schach.svg">
 <link rel="stylesheet" href="../css/common.css">
 <script src="../js/common.js"></script>
+<script src="../js/schach-ki.js"></script>
 <style>
-#board{
-  display:grid;grid-template-columns:repeat(8, 1fr);
-  width:min(94vw, 560px);margin:0 auto;
-  border:6px solid #6b5b46;border-radius:10px;overflow:hidden;
+.brett{width:min(94vw,640px,calc(100vh - 270px));min-width:290px}
+#board{grid-template-columns:repeat(8,1fr)}
+.feld{cursor:default}
+.feld[data-r]::before,.feld[data-l] .linie{
+  position:absolute;font:600 clamp(9px,1.6vw,13px)/1 system-ui,sans-serif;color:rgba(70,40,15,.62);pointer-events:none;
 }
-[data-theme="dark"] #board{border-color:#3e3629}
-.sq{
-  aspect-ratio:1;border:none;padding:0;position:relative;
-  display:flex;align-items:center;justify-content:center;
-  font-size:clamp(1.6rem, 8vw, 3rem);line-height:1;
-}
-.sq.light{background:#e9e6d6}
-.sq.dark{background:#7d9471}
-.sq.sel{box-shadow:inset 0 0 0 4px var(--accent)}
-.sq.last{box-shadow:inset 0 0 0 3px #e8c15a}
-.sq.chk{box-shadow:inset 0 0 0 4px var(--danger)}
-.sq.tgt::after{
-  content:"";position:absolute;inset:38%;border-radius:50%;
-  background:rgba(47,111,100,.55);
-}
-.sq.tgt.cap::after{
-  inset:6%;background:none;border:4px solid rgba(176,69,58,.65);
-}
-.pc{pointer-events:none}
-.pc.w{color:#f9f6ec;text-shadow:0 0 2px #444, 0 2px 3px rgba(0,0,0,.45)}
-.pc.b{color:#28282c;text-shadow:0 0 2px rgba(255,255,255,.45)}
-#status{font-size:1.15rem;font-weight:700;min-height:1.5em;text-align:center}
-#captured{
-  display:flex;gap:20px;justify-content:center;font-size:1.2rem;
-  color:var(--muted);min-height:1.5em;flex-wrap:wrap;
-}
-#promo-pick{display:flex;gap:12px;justify-content:center;font-size:2.6rem}
-#promo-pick button{
-  width:72px;height:72px;border-radius:14px;background:var(--surface2);
-  border:1px solid var(--border);
-}
-#promo-pick button:hover{background:var(--accent-soft)}
+.feld[data-r]::before{content:attr(data-r);left:4%;top:5%}
+.linie{right:5%;bottom:5%}
+.feld.dunkel[data-r]::before,.feld.dunkel .linie{color:rgba(255,240,214,.72)}
+.feld.schach{box-shadow:inset 0 0 0 100px rgba(190,50,40,.5)}
+.feld.ziel.schlag::after{inset:5%;background:none;border:4px solid rgba(24,84,72,.7);box-shadow:none}
+.figur{display:block;width:92%;height:92%;margin:4%;position:relative;pointer-events:none;fill:var(--f);stroke:var(--k);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 1.5px rgba(30,15,0,.38))}
+.figur.w{--f:url(#gw);--k:#54432c;--l:#54432c}
+.figur.b{--f:url(#gb);--k:#17171b;--l:#d6cdb9}
+#defs{position:absolute;width:0;height:0}
+#weg-o,#weg-u{display:flex;align-items:center;justify-content:center;min-height:26px;margin:-6px 0;color:var(--muted);font-weight:600;font-size:.95rem}
+#weg-o .figur,#weg-u .figur{width:26px;height:26px;margin:0 -4px 0 0}
+#weg-o b,#weg-u b{margin-left:10px;font-variant-numeric:tabular-nums}
+[data-theme="dark"] .weg .figur.b{--k:#8d8878}
+#promo-pick{display:flex;gap:10px;justify-content:center;margin-top:14px}
+#promo-pick button{width:82px;height:82px;border-radius:14px;padding:4px;background:var(--feld-hell);border:1px solid var(--border)}
+#promo-pick button:hover,#promo-pick button:focus-visible{box-shadow:0 0 0 3px var(--accent)}
+@media (max-width:420px){#promo-pick button{width:66px;height:66px}}
 </style>
 </head>
 <body>
 
 <header class="topbar">
-  <a class="icon-btn" href="../index.html" title="Zur Übersicht">🏠</a>
-  <h1><span>♟️</span> Schach</h1>
+  <a class="icon-btn ic-heim" href="../index.html" title="Zur Spielesammlung"></a>
+  <h1><img src="../bilder/schach.svg" alt="" width="38" height="38"><span>Schach</span></h1>
   <div class="actions">
-    <button class="icon-btn" id="btn-undo" title="Zug zurücknehmen">↩️</button>
-    <button class="icon-btn" id="btn-new" title="Neues Spiel">🔄</button>
-    <button class="icon-btn" id="btn-settings" title="Einstellungen">⚙️</button>
-    <button class="icon-btn" id="btn-theme" title="Hell/Dunkel">🌙</button>
-    <button class="icon-btn" id="btn-fs" title="Vollbild">⛶</button>
+    <button class="icon-btn ic-zurueck" id="btn-undo" title="Zug zurücknehmen"></button>
+    <button class="icon-btn ic-neu" id="btn-new" title="Neues Spiel"></button>
+    <button class="icon-btn ic-einst" id="btn-settings" title="Einstellungen"></button>
+    <button class="icon-btn ic-mond" id="btn-theme" title="Hell/Dunkel umschalten"></button>
+    <button class="icon-btn ic-voll" id="btn-fs" title="Vollbild an/aus"></button>
   </div>
 </header>
 
 <main class="page center">
   <div class="hud">
-    <div class="stat" id="st1"><b id="h-n1">Du</b><span>Weiß</span></div>
-    <div class="stat" id="st2"><b id="h-n2">Computer</b><span>Schwarz</span></div>
+    <div class="stat" id="st1"><b id="h-n1"></b><span><i class="stein weiss"></i>Weiß</span></div>
+    <div class="stat" id="st2"><b id="h-n2"></b><span><i class="stein schwarz"></i>Schwarz</span></div>
   </div>
-  <div id="status"></div>
-  <div id="board"></div>
-  <div id="captured"><span id="cap-w"></span><span id="cap-b"></span></div>
+  <div class="status" id="status"></div>
+  <div id="weg-o" class="weg"></div>
+  <div class="brett"><div class="flaeche" id="board"></div></div>
+  <div id="weg-u" class="weg"></div>
   <details class="rules">
-    <summary>📖 Spielregeln</summary>
+    <summary><i class="ic ic-buch"></i>Spielregeln</summary>
     <p>Weiß beginnt. Ziel ist das <b>Schachmatt</b>: Der gegnerische König wird angegriffen
     und kann dem Angriff nicht mehr entkommen. Steht dein König im Schach (rot markiert),
     musst du das Schach abwehren. Kann ein Spieler nicht mehr ziehen, ohne im Schach zu
@@ -78,523 +67,304 @@
     <p>Alle Sonderregeln sind dabei: <b>Rochade</b> (König zwei Felder Richtung Turm, wenn
     dazwischen frei ist und keine Felder bedroht sind), <b>en passant</b> und die
     <b>Bauernumwandlung</b> auf der letzten Reihe (mit freier Figurenwahl).
-    Tipp: Erst Zentrum besetzen, Leichtfiguren entwickeln, dann rochieren.</p>
+    Unentschieden ist es auch, wenn dieselbe Stellung zum <b>dritten Mal</b> entsteht oder
+    50 Züge lang weder ein Bauer zieht noch etwas geschlagen wird.</p>
+    <p>Tipp: Erst das Zentrum besetzen, Springer und Läufer entwickeln, dann rochieren.</p>
   </details>
 </main>
 
 <div class="overlay" id="ov-settings" data-dismiss>
   <div class="panel">
     <h2>Einstellungen</h2>
-    <div class="field"><label>Modus</label>
-      <div class="seg" id="s-mode">
-        <button data-value="cpu" class="active">Gegen Computer</button>
-        <button data-value="2p">2 Spieler</button>
+    <div class="field"><span class="titel">Modus</span>
+      <div class="seg" data-cfg="mode">
+        <button data-value="cpu">Gegen Computer</button>
+        <button data-value="2p">Zu zweit</button>
       </div>
     </div>
-    <div class="field" id="f-level"><label>Computer-Stärke</label>
-      <div class="seg" id="s-level">
+    <div class="field" data-wenn="mode=cpu"><span class="titel">Computer-Stärke</span>
+      <div class="seg" data-cfg="level">
         <button data-value="1">Leicht</button>
-        <button data-value="2" class="active">Mittel</button>
+        <button data-value="2">Mittel</button>
         <button data-value="3">Schwer</button>
+        <button data-value="4">Meister</button>
       </div>
     </div>
-    <div class="field" id="f-color"><label>Deine Farbe</label>
-      <div class="seg" id="s-color">
-        <button data-value="w" class="active">Weiß (beginnt)</button>
+    <div class="field" data-wenn="mode=cpu"><span class="titel">Deine Farbe</span>
+      <div class="seg" data-cfg="color">
+        <button data-value="w">Weiß (beginnt)</button>
         <button data-value="b">Schwarz</button>
       </div>
     </div>
     <div class="field"><label for="c-hints">Mögliche Züge anzeigen</label>
-      <input type="checkbox" id="c-hints" checked>
+      <input type="checkbox" id="c-hints" data-cfg="hints">
     </div>
     <div class="panel-buttons">
-      <button class="btn" onclick="SG.close('ov-settings')">Schließen</button>
+      <button class="btn" data-zu>Schließen</button>
       <button class="btn primary" id="btn-apply">Neu starten</button>
     </div>
   </div>
 </div>
 
-<div class="overlay" id="ov-promo">
+<div class="overlay" id="ov-promo" data-fest>
   <div class="panel result">
-    <h2 style="text-align:center">Umwandlung</h2>
-    <p class="hint" style="text-align:center">Welche Figur soll dein Bauer werden?</p>
+    <h2>Umwandlung</h2>
+    <p>Welche Figur soll dein Bauer werden?</p>
     <div id="promo-pick"></div>
   </div>
 </div>
 
-<div class="overlay" id="ov-result">
+<!-- Figuren nach Colin M. L. Burnett (Wikimedia Commons, CC BY-SA 3.0), Farben und Verläufe angepasst -->
+<svg id="defs" aria-hidden="true">
+  <defs>
+    <linearGradient id="gw" x1=".2" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#fffdf6"/><stop offset="1" stop-color="#e2d3b3"/></linearGradient>
+    <linearGradient id="gb" x1=".2" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#5c5b64"/><stop offset="1" stop-color="#232329"/></linearGradient>
+  </defs>
+    <symbol id="f1" viewBox="0 0 45 45"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03C15.41 27.09 11 31.58 11 39.5h23c0-7.92-4.41-12.41-7.41-13.47C28.06 24.84 29 23.03 29 21c0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z"/></symbol>
+    <symbol id="f2" viewBox="0 0 45 45"><path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21"/><path d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3"/><path d="M9.5 25.5a.5.5 0 1 1-1 0 .5.5 0 1 1 1 0zM14.933 15.75a.5 1.5 30 1 1-.866-.5.5 1.5 30 1 1 .866.5z" style="fill:var(--l);stroke:var(--l)"/></symbol>
+    <symbol id="f3" viewBox="0 0 45 45"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.354.49-2.323.47-3-.5 1.354-1.94 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><path d="M25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z"/><path d="M17.5 26h10M15 30h15M22.5 15.5v5M20 18h5" style="fill:none;stroke:var(--l)"/></symbol>
+    <symbol id="f4" viewBox="0 0 45 45"><path d="M9 39h27v-3H9zM12.5 32l1.5-2.5h17l1.5 2.5zM12 36v-4h21v4z"/><path d="M14 29.5v-13h17v13z"/><path d="M14 16.5L11 14h23l-3 2.5zM11 14V9h4v2h5V9h5v2h5V9h4v5z"/><path d="M12 35.5h21M13 31.5h19M14 29.5h17M14 16.5h17M11 14h23" style="fill:none;stroke:var(--l);stroke-width:1"/></symbol>
+    <symbol id="f5" viewBox="0 0 45 45"><path d="M9 26c8.5-1.5 21-1.5 27 0l2.5-12.5L31 25l-.3-14.1-5.2 13.6-3-14.5-3 14.5-5.2-13.6L14 25 6.5 13.5z"/><path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z"/><path d="M11.5 30c3.5-1 18.5-1 22 0M12 33.5c6-1 15-1 21 0" style="fill:none;stroke:var(--l)"/><circle cx="6" cy="12" r="2"/><circle cx="14" cy="9" r="2"/><circle cx="22.5" cy="8" r="2"/><circle cx="31" cy="9" r="2"/><circle cx="39" cy="12" r="2"/></symbol>
+    <symbol id="f6" viewBox="0 0 45 45"><path d="M22.5 11.63V6M20 8h5" style="fill:none"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/><path d="M12.5 37c5.5 3.5 14.5 3.5 20 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-2.5-7.5-12-10.5-16-4-3 6 6 10.5 6 10.5z"/><path d="M12.5 30c5.5-3 14.5-3 20 0M12.5 33.5c5.5-3 14.5-3 20 0M12.5 37c5.5-3 14.5-3 20 0" style="fill:none;stroke:var(--l)"/></symbol>
+</svg>
+
+<div class="overlay" id="ov-result" data-dismiss>
   <div class="panel result">
     <div class="big" id="r-title"></div>
     <p id="r-text"></p>
-    <div class="panel-buttons" style="justify-content:center">
-      <button class="btn" onclick="SG.close('ov-result')">Ansehen</button>
-      <button class="btn primary" onclick="SG.close('ov-result');newGame()">Nochmal</button>
+    <div class="panel-buttons">
+      <button class="btn" data-zu>Ansehen</button>
+      <button class="btn primary" id="btn-nochmal" data-zu>Nochmal</button>
     </div>
   </div>
 </div>
 
 <script>
 "use strict";
-var GLYPH = {K:"♚", Q:"♛", R:"♜", B:"♝", N:"♞", P:"♟"};
-var VAL = {P:100, N:320, B:330, R:500, Q:900, K:0};
-/* Positionstabellen (aus Sicht von Weiß, Index 0 = a8) */
-var PST = {
-  P:[0,0,0,0,0,0,0,0, 50,50,50,50,50,50,50,50, 10,10,20,30,30,20,10,10, 5,5,10,25,25,10,5,5,
-     0,0,0,20,20,0,0,0, 5,-5,-10,0,0,-10,-5,5, 5,10,10,-20,-20,10,10,5, 0,0,0,0,0,0,0,0],
-  N:[-50,-40,-30,-30,-30,-30,-40,-50, -40,-20,0,0,0,0,-20,-40, -30,0,10,15,15,10,0,-30,
-     -30,5,15,20,20,15,5,-30, -30,0,15,20,20,15,0,-30, -30,5,10,15,15,10,5,-30,
-     -40,-20,0,5,5,0,-20,-40, -50,-40,-30,-30,-30,-30,-40,-50],
-  B:[-20,-10,-10,-10,-10,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,10,10,5,0,-10,
-     -10,5,5,10,10,5,5,-10, -10,0,10,10,10,10,0,-10, -10,10,10,10,10,10,10,-10,
-     -10,5,0,0,0,0,5,-10, -20,-10,-10,-10,-10,-10,-10,-20],
-  R:[0,0,0,0,0,0,0,0, 5,10,10,10,10,10,10,5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5,
-     -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, 0,0,0,5,5,0,0,0],
-  Q:[-20,-10,-10,-5,-5,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,5,5,5,0,-10,
-     -5,0,5,5,5,5,0,-5, 0,0,5,5,5,5,0,-5, -10,5,5,5,5,5,0,-10,
-     -10,0,5,0,0,0,0,-10, -20,-10,-10,-5,-5,-10,-10,-20],
-  K:[-30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30,
-     -30,-40,-40,-50,-50,-40,-40,-30, -20,-30,-30,-40,-40,-30,-30,-20, -10,-20,-20,-20,-20,-20,-20,-10,
-     20,20,0,0,0,0,20,20, 20,30,10,0,0,10,30,20]
-};
-var KN = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
-var KG = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
-var DIAG = [[-1,-1],[-1,1],[1,-1],[1,1]], ORTH = [[-1,0],[1,0],[0,-1],[0,1]];
+var NAMEN = ["", "Bauer", "Springer", "Läufer", "Turm", "Dame", "König"];
+var state, over, selected, movesNow, lastMove, undoStack, bekannt, promoWahl;
+var boardEl = SG.id("board");
 
-var cfg = SG.load("schach-cfg", {mode:"cpu", level:2, color:"w", hints:true});
-var state, over, selected, movesNow, lastMove, undoStack, pendingPromo;
-var boardEl = document.getElementById("board");
-
-function isW(p){ return p !== "" && p === p.toUpperCase(); }
-function colorOf(p){ return p ? (isW(p) ? "w" : "b") : ""; }
-function flipView(){ return cfg.mode === "cpu" && cfg.color === "b"; }
+var cfg = SG.einstellungen("schach-cfg", {mode:"cpu", level:2, color:"w", hints:true}, newGame);
+function cpuDran(){ return cfg.mode === "cpu" && (state.t > 0) !== (cfg.color === "w"); }
+function gedreht(){ return cfg.mode === "cpu" && cfg.color === "b"; }
+function von(m){ return m & 63; }
+function nach(m){ return m >> 6 & 63; }
+function umwandlung(m){ return m >> 12 & 7; }
 
 function newGame(){
-  var setup = "rnbqkbnrpppppppp".split("").concat(new Array(32).fill(""))
-    .concat("PPPPPPPPRNBQKBNR".split(""));
-  state = {b:setup, turn:"w", castle:{K:true,Q:true,k:true,q:true}, ep:-1};
-  over = false; selected = -1; lastMove = null; undoStack = []; pendingPromo = null;
-  movesNow = legalMoves(state);
-  render();
-  maybeCpu();
+  SG.stopp(); SG.close("ov-result"); SG.close("ov-promo");
+  state = Schach.start();
+  over = false; selected = -1; lastMove = 0; undoStack = []; bekannt = [Schach.kennung(state)];
+  movesNow = Schach.zuege(state);
+  render(); weiter();
 }
 
-/* ---- Angriffs-Prüfung ---- */
-function attacked(b, sq, by){
-  var r = sq >> 3, c = sq & 7, i, rr, cc, p;
-  var pr = by === "w" ? r + 1 : r - 1;
-  for (var dc = -1; dc <= 1; dc += 2){
-    if (pr >= 0 && pr < 8 && c + dc >= 0 && c + dc < 8){
-      p = b[pr * 8 + c + dc];
-      if (p === (by === "w" ? "P" : "p")) return true;
-    }
+/* ---- Computer: rechnet im Hintergrund-Worker; ohne Worker (z. B. file://) direkt ---- */
+var worker = null, auftrag = 0, faellig = 0;
+function cpuZug(){
+  var nr = ++auftrag, daten = {nr:nr, st:Schach.daten(state), level:+cfg.level, bekannt:bekannt};
+  faellig = Date.now() + 700; /* ein ruhiger Moment, auch wenn der Zug sofort feststeht */
+  function selbst(){
+    worker = false;
+    SG.spaeter(function(){ if (nr === auftrag) execMove(Schach.waehle(daten.st, daten.level, daten.bekannt)); }, 400);
   }
-  for (i = 0; i < 8; i++){
-    rr = r + KN[i][0]; cc = c + KN[i][1];
-    if (rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && b[rr * 8 + cc] === (by === "w" ? "N" : "n")) return true;
-  }
-  for (i = 0; i < 8; i++){
-    rr = r + KG[i][0]; cc = c + KG[i][1];
-    if (rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && b[rr * 8 + cc] === (by === "w" ? "K" : "k")) return true;
-  }
-  for (i = 0; i < 4; i++){
-    rr = r + DIAG[i][0]; cc = c + DIAG[i][1];
-    while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8){
-      p = b[rr * 8 + cc];
-      if (p){
-        if (colorOf(p) === by && (p.toUpperCase() === "B" || p.toUpperCase() === "Q")) return true;
-        break;
-      }
-      rr += DIAG[i][0]; cc += DIAG[i][1];
-    }
-  }
-  for (i = 0; i < 4; i++){
-    rr = r + ORTH[i][0]; cc = c + ORTH[i][1];
-    while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8){
-      p = b[rr * 8 + cc];
-      if (p){
-        if (colorOf(p) === by && (p.toUpperCase() === "R" || p.toUpperCase() === "Q")) return true;
-        break;
-      }
-      rr += ORTH[i][0]; cc += ORTH[i][1];
-    }
-  }
-  return false;
-}
-function kingSq(b, col){ return b.indexOf(col === "w" ? "K" : "k"); }
-function inCheck(st, col){ return attacked(st.b, kingSq(st.b, col), col === "w" ? "b" : "w"); }
-
-/* ---- Zuggenerierung ---- */
-function genPseudo(st){
-  var b = st.b, turn = st.turn, out = [], i, r, c, d, rr, cc, t;
-  function push(from, to, flags){
-    var m = {from:from, to:to, piece:b[from], cap:b[to]};
-    if (flags) for (var k in flags) m[k] = flags[k];
-    out.push(m);
-  }
-  for (i = 0; i < 64; i++){
-    var p = b[i];
-    if (!p || colorOf(p) !== turn) continue;
-    r = i >> 3; c = i & 7;
-    var u = p.toUpperCase();
-    if (u === "P"){
-      var dir = turn === "w" ? -1 : 1;
-      var startR = turn === "w" ? 6 : 1;
-      var promoR = turn === "w" ? 0 : 7;
-      var f1 = (r + dir) * 8 + c;
-      if (r + dir >= 0 && r + dir < 8 && !b[f1]){
-        if (r + dir === promoR) ["Q","R","B","N"].forEach(function(pr){ push(i, f1, {promo:pr}); });
-        else push(i, f1);
-        if (r === startR && !b[(r + 2 * dir) * 8 + c]) push(i, (r + 2 * dir) * 8 + c, {double:true});
-      }
-      for (var dc = -1; dc <= 1; dc += 2){
-        cc = c + dc;
-        if (cc < 0 || cc > 7 || r + dir < 0 || r + dir > 7) continue;
-        t = (r + dir) * 8 + cc;
-        if (b[t] && colorOf(b[t]) !== turn){
-          if (r + dir === promoR) ["Q","R","B","N"].forEach(function(pr){ push(i, t, {promo:pr}); });
-          else push(i, t);
-        } else if (t === st.ep && !b[t]){
-          push(i, t, {ep:true});
-        }
-      }
-    } else if (u === "N" || u === "K"){
-      var offs = u === "N" ? KN : KG;
-      for (d = 0; d < 8; d++){
-        rr = r + offs[d][0]; cc = c + offs[d][1];
-        if (rr < 0 || rr > 7 || cc < 0 || cc > 7) continue;
-        t = rr * 8 + cc;
-        if (!b[t] || colorOf(b[t]) !== turn) push(i, t);
-      }
-      if (u === "K"){
-        var opp = turn === "w" ? "b" : "w";
-        var base = turn === "w" ? 56 : 0;
-        var kR = turn === "w" ? st.castle.K : st.castle.k;
-        var qR = turn === "w" ? st.castle.Q : st.castle.q;
-        if (kR && !b[base+5] && !b[base+6] &&
-            !attacked(b, base+4, opp) && !attacked(b, base+5, opp) && !attacked(b, base+6, opp))
-          push(i, base+6, {castle:"k"});
-        if (qR && !b[base+3] && !b[base+2] && !b[base+1] &&
-            !attacked(b, base+4, opp) && !attacked(b, base+3, opp) && !attacked(b, base+2, opp))
-          push(i, base+2, {castle:"q"});
-      }
-    } else {
-      var dirsets = u === "B" ? DIAG : u === "R" ? ORTH : DIAG.concat(ORTH);
-      for (d = 0; d < dirsets.length; d++){
-        rr = r + dirsets[d][0]; cc = c + dirsets[d][1];
-        while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8){
-          t = rr * 8 + cc;
-          if (!b[t]) push(i, t);
-          else { if (colorOf(b[t]) !== turn) push(i, t); break; }
-          rr += dirsets[d][0]; cc += dirsets[d][1];
-        }
-      }
-    }
-  }
-  return out;
-}
-
-function make(st, m){
-  var b = st.b.slice();
-  var castle = {K:st.castle.K, Q:st.castle.Q, k:st.castle.k, q:st.castle.q};
-  var ep = -1;
-  var p = b[m.from];
-  b[m.from] = "";
-  if (m.promo) p = st.turn === "w" ? m.promo : m.promo.toLowerCase();
-  b[m.to] = p;
-  if (m.ep) b[(m.from >> 3) * 8 + (m.to & 7)] = "";
-  if (m.double) ep = (m.from + m.to) / 2;
-  if (m.castle === "k"){ var bs = st.turn === "w" ? 56 : 0; b[bs+5] = b[bs+7]; b[bs+7] = ""; }
-  if (m.castle === "q"){ var bs2 = st.turn === "w" ? 56 : 0; b[bs2+3] = b[bs2]; b[bs2] = ""; }
-  if (p === "K"){ castle.K = castle.Q = false; }
-  if (p === "k"){ castle.k = castle.q = false; }
-  [m.from, m.to].forEach(function(sq){
-    if (sq === 63) castle.K = false;
-    if (sq === 56) castle.Q = false;
-    if (sq === 7) castle.k = false;
-    if (sq === 0) castle.q = false;
-  });
-  return {b:b, turn:st.turn === "w" ? "b" : "w", castle:castle, ep:ep};
-}
-
-function legalMoves(st){
-  return genPseudo(st).filter(function(m){
-    var st2 = make(st, m);
-    return !attacked(st2.b, kingSq(st2.b, st.turn), st2.turn);
-  });
-}
-
-/* ---- Bewertung & Suche ---- */
-function evaluate(b, me){
-  var s = 0;
-  for (var i = 0; i < 64; i++){
-    var p = b[i];
-    if (!p) continue;
-    var u = p.toUpperCase();
-    var v = VAL[u] + (isW(p) ? PST[u][i] : PST[u][(7 - (i >> 3)) * 8 + (i & 7)]);
-    s += colorOf(p) === me ? v : -v;
-  }
-  return s;
-}
-
-function orderMoves(moves){
-  moves.sort(function(a, b){
-    var av = (a.cap ? VAL[a.cap.toUpperCase()] : 0) + (a.promo ? 800 : 0);
-    var bv = (b.cap ? VAL[b.cap.toUpperCase()] : 0) + (b.promo ? 800 : 0);
-    return bv - av;
-  });
-}
-
-function alphabeta(st, depth, alpha, beta, me){
-  var moves = legalMoves(st);
-  if (!moves.length){
-    if (inCheck(st, st.turn)) return st.turn === me ? -900000 - depth : 900000 + depth;
-    return 0;
-  }
-  if (depth === 0) return evaluate(st.b, me);
-  orderMoves(moves);
-  var maxing = st.turn === me;
-  var best = maxing ? -Infinity : Infinity;
-  for (var i = 0; i < moves.length; i++){
-    var v = alphabeta(make(st, moves[i]), depth - 1, alpha, beta, me);
-    if (maxing){
-      if (v > best) best = v;
-      if (v > alpha) alpha = v;
-    } else {
-      if (v < best) best = v;
-      if (v < beta) beta = v;
-    }
-    if (alpha >= beta) break;
-  }
-  return best;
-}
-
-function maybeCpu(){
-  if (over || cfg.mode !== "cpu" || state.turn === cfg.color) return;
-  setStatus("Computer denkt …");
-  setTimeout(function(){
-    if (over || cfg.mode !== "cpu" || state.turn === cfg.color) return;
-    var me = state.turn;
-    var moves = movesNow.slice();
-    if (!moves.length) return;
-    var choice;
-    if (cfg.level === 1 && Math.random() < 0.4){
-      choice = moves[Math.floor(Math.random() * moves.length)];
-    } else {
-      var depth = cfg.level === 1 ? 1 : cfg.level === 2 ? 2 : 3;
-      orderMoves(moves);
-      var best = -Infinity, bestMoves = [];
-      moves.forEach(function(m){
-        var v = alphabeta(make(state, m), depth - 1, -Infinity, Infinity, me);
-        if (v > best){ best = v; bestMoves = [m]; }
-        else if (v === best) bestMoves.push(m);
-      });
-      choice = bestMoves[Math.floor(Math.random() * bestMoves.length)];
-    }
-    execMove(choice);
-  }, 300);
+  if (worker === null) try {
+    worker = new Worker("../js/schach-ki.js");
+    worker.onmessage = function(e){
+      if (e.data.nr !== auftrag) return;
+      SG.spaeter(function(){ if (e.data.nr === auftrag) execMove(e.data.zug); }, Math.max(0, faellig - Date.now()));
+    };
+  } catch (e) { worker = false; }
+  if (!worker) return selbst();
+  worker.onerror = function(e){ e.preventDefault(); if (nr === auftrag) selbst(); };
+  worker.postMessage(daten);
 }
 
 /* ---- Spielablauf ---- */
+function weiter(){
+  auftrag++; /* ein noch laufender Auftrag gilt nicht mehr */
+  merke();
+  var schach = Schach.imSchach(state), farbe = state.t > 0 ? "weiss" : "schwarz";
+  if (cpuDran()){
+    SG.status((schach ? "Schach! " : "") + "Computer überlegt …", farbe);
+    cpuZug();
+  } else SG.status(SG.amZug(names()[state.t > 0 ? 0 : 1]) + (schach ? " – Schach!" : ""), farbe);
+}
+
 function execMove(m){
-  undoStack.push({state:{b:state.b.slice(), turn:state.turn,
-    castle:{K:state.castle.K,Q:state.castle.Q,k:state.castle.k,q:state.castle.q}, ep:state.ep},
-    lastMove:lastMove});
+  if (over || movesNow.indexOf(m) < 0) return;
+  undoStack.push({st:Schach.daten(state), last:lastMove});
   if (undoStack.length > 300) undoStack.shift();
-  state = make(state, m);
-  lastMove = m;
-  selected = -1;
-  movesNow = legalMoves(state);
-  render();
-  if (!movesNow.length){
-    over = true;
-    if (inCheck(state, state.turn)){
-      var winner = state.turn === "w" ? "b" : "w";
-      finish("♚ Schachmatt!", winnerName(winner) + (winnerName(winner) === "Du" ? " gewinnst!" : " gewinnt!"));
-    } else {
-      finish("🤝 Patt", "Keine Züge mehr möglich – die Partie endet unentschieden.");
-    }
-    return;
-  }
-  if (insufficientMaterial()){
-    over = true;
-    finish("🤝 Remis", "Zu wenig Material für ein Schachmatt.");
-    return;
-  }
-  maybeCpu();
+  var opfer = state.b[nach(m)] || (m >> 15 === 2 ? -state.t : 0);
+  Schach.mache(state, m);
+  lastMove = m; selected = -1;
+  if (state.h === 0) bekannt = []; /* ab hier kann sich nichts Früheres wiederholen */
+  var key = Schach.kennung(state);
+  bekannt.push(key);
+  movesNow = Schach.zuege(state);
+  over = true;
+  var titel, text, art = "remis";
+  if (!movesNow.length && Schach.imSchach(state)){
+    var name = names()[state.t > 0 ? 1 : 0];
+    titel = "Schachmatt"; text = name + (name === "Du" ? " gewinnst!" : " gewinnt."); art = name === "Computer" ? "aus" : "sieg";
+  } else if (!movesNow.length){ titel = "Patt"; text = "Kein Zug mehr möglich – die Partie endet unentschieden."; }
+  else if (zuWenig()){ titel = "Remis"; text = "Für ein Schachmatt sind zu wenige Figuren übrig."; }
+  else if (bekannt.filter(function(k){ return k === key; }).length >= 3){ titel = "Remis"; text = "Dieselbe Stellung stand zum dritten Mal auf dem Brett."; }
+  else if (state.h >= 100){ titel = "Remis"; text = "50 Züge lang wurde weder geschlagen noch ein Bauer gezogen."; }
+  else over = false;
+  render(m, opfer);
+  if (!over) return weiter();
+  auftrag++;
+  SG.vergiss("schach-stand");
+  SG.status(titel + (art === "remis" ? "" : " – " + text));
+  SG.ergebnis(art, titel, text, 1100);
 }
 
-function insufficientMaterial(){
-  var minor = 0;
+function zuWenig(){
+  var leicht = 0;
   for (var i = 0; i < 64; i++){
-    var u = state.b[i] ? state.b[i].toUpperCase() : "";
-    if (!u || u === "K") continue;
-    if (u === "N" || u === "B") minor++;
-    else return false;
+    var u = Math.abs(state.b[i]);
+    if (u === 2 || u === 3) leicht++;
+    else if (u && u !== 6) return false;
   }
-  return minor <= 1;
-}
-
-function winnerName(col){
-  var nm = names();
-  return col === "w" ? nm[0] : nm[1];
+  return leicht <= 1;
 }
 function names(){
   if (cfg.mode !== "cpu") return ["Spieler 1", "Spieler 2"];
   return cfg.color === "w" ? ["Du", "Computer"] : ["Computer", "Du"];
 }
 
-function finish(title, text){
-  setStatus(title);
-  document.getElementById("r-title").textContent = title;
-  document.getElementById("r-text").textContent = text;
-  setTimeout(function(){ SG.open("ov-result"); }, 600);
-}
-
 function onSquare(i){
-  if (over || pendingPromo) return;
-  if (cfg.mode === "cpu" && state.turn !== cfg.color) return;
-  var p = state.b[i];
-  if (p && colorOf(p) === state.turn){
+  if (over || cpuDran() || SG.offen()) return;
+  if (state.b[i] * state.t > 0){
     selected = selected === i ? -1 : i;
     render();
     return;
   }
   if (selected < 0) return;
-  var cand = movesNow.filter(function(m){ return m.from === selected && m.to === i; });
-  if (!cand.length) return;
-  if (cand[0].promo){
-    pendingPromo = cand;
-    showPromoPicker();
-    return;
-  }
-  execMove(cand[0]);
-}
-
-function showPromoPicker(){
-  var pick = document.getElementById("promo-pick");
-  pick.innerHTML = "";
-  ["Q","R","B","N"].forEach(function(u){
-    var b = document.createElement("button");
-    b.innerHTML = '<span class="pc ' + state.turn + '">' + GLYPH[u] + "</span>";
-    b.addEventListener("click", function(){
-      var m = pendingPromo.filter(function(x){ return x.promo === u; })[0];
-      pendingPromo = null;
-      SG.close("ov-promo");
-      execMove(m);
-    });
-    pick.appendChild(b);
-  });
+  var wahl = movesNow.filter(function(m){ return von(m) === selected && nach(m) === i; });
+  if (!wahl.length) return;
+  if (!umwandlung(wahl[0])) return execMove(wahl[0]);
+  promoWahl = wahl;
+  SG.id("promo-pick").innerHTML = [5, 4, 3, 2].map(function(u){
+    return '<button data-u="' + u + '" aria-label="' + NAMEN[u] + '">' + figur(u * state.t) + "</button>";
+  }).join("");
   SG.open("ov-promo");
 }
+SG.id("promo-pick").addEventListener("click", function(e){
+  var b = e.target.closest("button");
+  if (!b) return;
+  var m = promoWahl.filter(function(x){ return umwandlung(x) === +b.dataset.u; })[0];
+  SG.close("ov-promo");
+  execMove(m);
+});
 
 function undoMove(){
-  if (!undoStack.length || pendingPromo) return;
-  var s;
-  do {
-    s = undoStack.pop();
-  } while (undoStack.length && cfg.mode === "cpu" && s.state.turn !== cfg.color);
-  state = s.state; lastMove = s.lastMove;
+  var meine = cfg.color === "w" ? 1 : -1, cpu = cfg.mode === "cpu";
+  if (cpu ? !undoStack.some(function(h){ return h.st.t === meine; }) : !undoStack.length) return;
+  SG.stopp();
+  var h;
+  do { h = undoStack.pop(); } while (cpu && h.st.t !== meine);
+  state = Schach.stellung(h.st); lastMove = h.last;
   over = false; selected = -1;
-  movesNow = legalMoves(state);
-  render();
-  maybeCpu();
+  bekanntNeu();
+  movesNow = Schach.zuege(state);
+  render(); weiter();
+}
+/* Liste der seit dem letzten Schlag- oder Bauernzug vorgekommenen Stellungen */
+function bekanntNeu(){
+  bekannt = undoStack.slice(state.h ? -state.h : undoStack.length).map(function(h){ return Schach.kennung(Schach.stellung(h.st)); });
+  bekannt.push(Schach.kennung(state));
 }
 
 /* ---- Darstellung ---- */
-function setStatus(t){ document.getElementById("status").textContent = t; }
+function figur(p){ return '<svg class="figur ' + (p > 0 ? "w" : "b") + '" viewBox="0 0 45 45" aria-hidden="true"><use href="#f' + Math.abs(p) + '"/></svg>'; }
 
-function render(){
-  if (!boardEl.children.length){
-    for (var j = 0; j < 64; j++){
-      (function(j){
-        var btn = document.createElement("button");
-        btn.addEventListener("click", function(){
-          var i = flipView() ? 63 - j : j;
-          onSquare(i);
-        });
-        boardEl.appendChild(btn);
-      })(j);
+for (var n = 0; n < 64; n++) (function(j){
+  var b = document.createElement("button");
+  b.addEventListener("click", function(){ onSquare(gedreht() ? 63 - j : j); });
+  boardEl.appendChild(b);
+})(n);
+function feldEl(i){ return boardEl.children[gedreht() ? 63 - i : i]; }
+
+function render(zug, opfer){
+  var dreh = gedreht(), ziele = {}, schachFeld = Schach.imSchach(state) ? (state.t > 0 ? state.kw : state.ks) : -1, j, i, el, geist;
+  if (selected >= 0 && cfg.hints) movesNow.forEach(function(m){
+    if (von(m) === selected) ziele[nach(m)] = state.b[nach(m)] || m >> 15 === 2 ? 2 : 1;
+  });
+  /* Geschlagene Figur sanft verschwinden lassen */
+  if (opfer){
+    el = feldEl(zug >> 15 === 2 ? nach(zug) - 8 * state.t : nach(zug));
+    if (el.firstElementChild) geist = [el, el.firstElementChild.cloneNode(true)];
+  }
+  for (j = 0; j < 64; j++){
+    i = dreh ? 63 - j : j; el = boardEl.children[j];
+    var p = state.b[i], hell = ((i >> 3) + (i & 7)) % 2 === 0;
+    var kl = "feld " + (hell ? "hell" : "dunkel") + (i === selected ? " gewaehlt" : i === schachFeld ? " schach" :
+      lastMove && (i === von(lastMove) || i === nach(lastMove)) ? " zuletzt" : "") + (ziele[i] ? " ziel" + (ziele[i] === 2 ? " schlag" : "") : "");
+    if (el.className !== kl) el.className = kl;
+    var inhalt = (p ? figur(p) : "") + (j > 55 ? '<span class="linie">' + "abcdefgh"[i & 7] + "</span>" : "");
+    if (el.dataset.i !== inhalt){ el.dataset.i = inhalt; el.innerHTML = inhalt; }
+    if (j % 8 === 0) el.dataset.r = 8 - (i >> 3);
+    if (j > 55) el.dataset.l = 1;
+    el.setAttribute("aria-label", "abcdefgh"[i & 7] + (8 - (i >> 3)) + (p ? ", " + NAMEN[Math.abs(p)] + (p > 0 ? " weiß" : " schwarz") : ""));
+  }
+  if (zug){
+    SG.gleite(feldEl(nach(zug)).querySelector(".figur"), feldEl(von(zug)), feldEl(nach(zug)), 300);
+    if (zug >> 15 === 3){
+      var kurz = nach(zug) > von(zug);
+      var tn = feldEl(nach(zug) + (kurz ? -1 : 1));
+      SG.gleite(tn.querySelector(".figur"), feldEl(nach(zug) + (kurz ? 1 : -2)), tn, 380);
+    }
+    if (geist && !SG.ruhig()){
+      geist[1].style.cssText = "position:absolute;left:0;top:0";
+      geist[0].appendChild(geist[1]);
+      SG.verblasse(geist[1], 320);
     }
   }
-  var flip = flipView();
-  var targets = [], capTargets = [];
-  if (selected >= 0 && cfg.hints){
-    movesNow.forEach(function(m){
-      if (m.from !== selected) return;
-      targets.push(m.to);
-      if (m.cap || m.ep) capTargets.push(m.to);
-    });
-  }
-  var checkSq = -1;
-  if (inCheck(state, state.turn)) checkSq = kingSq(state.b, state.turn);
-  for (var j2 = 0; j2 < 64; j2++){
-    var i = flip ? 63 - j2 : j2;
-    var el = boardEl.children[j2];
-    var r = i >> 3, c = i & 7;
-    el.className = "sq " + ((r + c) % 2 === 0 ? "light" : "dark") +
-      (i === selected ? " sel" : "") +
-      (targets.indexOf(i) >= 0 ? " tgt" + (capTargets.indexOf(i) >= 0 ? " cap" : "") : "") +
-      (lastMove && (i === lastMove.from || i === lastMove.to) ? " last" : "") +
-      (i === checkSq ? " chk" : "");
-    var p = state.b[i];
-    el.innerHTML = p ? '<span class="pc ' + colorOf(p) + '">' + GLYPH[p.toUpperCase()] + "</span>" : "";
-  }
-  /* Geschlagene Figuren */
-  var full = {P:8,N:2,B:2,R:2,Q:1,K:1};
-  var capW = "", capB = "";
-  ["P","N","B","R","Q"].forEach(function(u){
-    var cw = 0, cb = 0;
-    state.b.forEach(function(p){
-      if (p === u) cw++;
-      if (p === u.toLowerCase()) cb++;
-    });
-    for (var k = cw; k < full[u]; k++) capW += GLYPH[u];
-    for (var k2 = cb; k2 < full[u]; k2++) capB += GLYPH[u];
-  });
-  document.getElementById("cap-w").textContent = capW ? "Weiß verlor: " + capW : "";
-  document.getElementById("cap-b").textContent = capB ? "Schwarz verlor: " + capB : "";
-  var nm = names();
-  document.getElementById("h-n1").textContent = nm[0];
-  document.getElementById("h-n2").textContent = nm[1];
-  document.getElementById("st1").classList.toggle("turn", !over && state.turn === "w");
-  document.getElementById("st2").classList.toggle("turn", !over && state.turn === "b");
-  if (!over && !(cfg.mode === "cpu" && state.turn !== cfg.color)){
-    var name = state.turn === "w" ? nm[0] : nm[1];
-    var verb = name === "Du" ? "bist" : "ist";
-    setStatus(name + " " + verb + " am Zug" + (checkSq >= 0 ? " – Schach!" : ""));
-  }
+  geschlagen();
+  SG.paar(names(), over ? 0 : state.t > 0 ? 1 : 2);
 }
 
-/* ---- Einstellungen ---- */
-function syncFields(){
-  var cpu = SG.segVal(document.getElementById("s-mode")) === "cpu";
-  document.getElementById("f-level").style.display = cpu ? "" : "none";
-  document.getElementById("f-color").style.display = cpu ? "" : "none";
+/* Geschlagene Figuren ober- und unterhalb des Bretts, mit Vorsprung in Bauerneinheiten */
+function geschlagen(){
+  var soll = [0, 8, 2, 2, 2, 1], wert = [0, 1, 3, 3, 5, 9], n = {}, i, u, k;
+  for (i = 0; i < 64; i++) n[state.b[i]] = (n[state.b[i]] || 0) + 1;
+  function reihe(farbe){ /* fehlende Figuren dieser Farbe */
+    var h = "";
+    for (u = 5; u > 0; u--) for (k = n[u * farbe] || 0; k < soll[u]; k++) h += figur(u * farbe);
+    return h;
+  }
+  var plus = 0;
+  for (u = 1; u < 6; u++) plus += wert[u] * ((n[u] || 0) - (n[-u] || 0));
+  var unten = gedreht() ? -1 : 1;
+  SG.id("weg-u").innerHTML = reihe(-unten) + (plus * unten > 0 ? "<b>+" + plus * unten + "</b>" : "");
+  SG.id("weg-o").innerHTML = reihe(unten) + (plus * unten < 0 ? "<b>+" + -plus * unten + "</b>" : "");
 }
-["s-mode","s-level","s-color"].forEach(function(id){ SG.seg(document.getElementById(id), syncFields); });
-document.getElementById("btn-settings").addEventListener("click", function(){
-  SG.segSet(document.getElementById("s-mode"), cfg.mode);
-  SG.segSet(document.getElementById("s-level"), cfg.level);
-  SG.segSet(document.getElementById("s-color"), cfg.color);
-  document.getElementById("c-hints").checked = cfg.hints;
-  syncFields();
-  SG.open("ov-settings");
-});
-document.getElementById("btn-apply").addEventListener("click", function(){
-  cfg = {
-    mode: SG.segVal(document.getElementById("s-mode")),
-    level: +SG.segVal(document.getElementById("s-level")),
-    color: SG.segVal(document.getElementById("s-color")),
-    hints: document.getElementById("c-hints").checked
-  };
-  SG.save("schach-cfg", cfg);
-  SG.close("ov-settings");
-  newGame();
-});
-document.getElementById("btn-new").addEventListener("click", newGame);
-document.getElementById("btn-undo").addEventListener("click", undoMove);
 
-newGame();
+/* ---- Angefangene Partie merken ---- */
+function merke(){
+  if (undoStack.length) SG.save("schach-stand", {st:Schach.daten(state), last:lastMove, u:undoStack.slice(-60), k:bekannt});
+  else SG.vergiss("schach-stand");
+}
+function fortsetzen(){
+  try {
+    var s = SG.load("schach-stand", null);
+    if (!s || s.st.b.length !== 64) return false;
+    state = Schach.stellung(s.st);
+    movesNow = Schach.zuege(state);
+    if (!movesNow.length) return false;
+    lastMove = s.last; undoStack = s.u; bekannt = s.k; over = false; selected = -1;
+  } catch (e) { return false; }
+  render(); weiter();
+  return true;
+}
+
+SG.id("btn-new").addEventListener("click", newGame);
+SG.id("btn-nochmal").addEventListener("click", newGame);
+SG.id("btn-undo").addEventListener("click", undoMove);
+if (!fortsetzen()) newGame();
 </script>
 </body>
 </html>

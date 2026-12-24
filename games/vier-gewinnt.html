@@ -3,54 +3,62 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fffdf9">
 <title>Vier gewinnt – Spielesammlung</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔴</text></svg>">
+<link rel="icon" type="image/svg+xml" href="../bilder/vier-gewinnt.svg">
 <link rel="stylesheet" href="../css/common.css">
 <script src="../js/common.js"></script>
 <style>
-#board{
-  display:grid;grid-template-columns:repeat(7, 1fr);gap:8px;
-  background:#33628f;border-radius:16px;padding:12px;
-  width:min(94vw, 560px);margin:0 auto;
+#brett{
+  position:relative;width:min(94vw,600px,calc((100vh - 300px)*1.12));min-width:290px;aspect-ratio:7/6;margin:10px auto 14px;
+  border-radius:18px;box-shadow:var(--brettschatten);
 }
-[data-theme="dark"] #board{background:#24446b}
-.slot{
-  aspect-ratio:1;border-radius:50%;background:var(--bg);
-  border:none;padding:0;position:relative;transition:box-shadow .15s;
+#brett::after{ /* Standfuß */
+  content:"";position:absolute;left:-10px;right:-10px;bottom:-14px;height:18px;border-radius:9px;
+  background:linear-gradient(#3a6ca3,#1f4470);box-shadow:0 6px 14px rgba(20,30,50,.3);
 }
-.slot.p1{background:#c04a3d}
-.slot.p2{background:#e0b530}
-.slot.win{box-shadow:0 0 0 4px #fff, 0 0 14px rgba(255,255,255,.8)}
-.slot.hint:hover{box-shadow:inset 0 0 0 3px rgba(255,255,255,.55)}
-#status{font-size:1.2rem;font-weight:700;min-height:1.6em;text-align:center}
-.dot{display:inline-block;width:.9em;height:.9em;border-radius:50%;vertical-align:-.1em;margin-right:.35em}
-.dot.d1{background:#c04a3d}.dot.d2{background:#e0b530}
+#steine,#vorn{position:absolute;inset:0;display:grid;border-radius:18px;overflow:hidden}
+#steine{grid:repeat(6,1fr)/repeat(7,1fr);background:#d9e2ea}
+[data-theme="dark"] #steine{background:#11161d}
+#steine .scheibe{margin:7%;border-radius:50%;position:relative}
+.scheibe::before{content:"";position:absolute;inset:17%;border-radius:50%;border:.16em solid var(--s3);opacity:.35}
+.scheibe.zuletzt::after{content:"";position:absolute;inset:42%;border-radius:50%;background:#fff;opacity:.85}
+#steine.fertig .scheibe:not(.reihe){opacity:.38;transition:opacity .5s .2s}
+#steine .reihe{box-shadow:0 0 0 4px #fff,0 0 0 7px var(--s3)}
+#vorn{grid-template-columns:repeat(7,1fr)}
+#vorn button{
+  padding:0;min-width:0;border-radius:0;
+  background:radial-gradient(circle closest-side,transparent 79%,#183a62 81%,#2a578a 90%,#3f74ad 93%) 0 0/100% 16.6667%;
+}
+[data-theme="dark"] #vorn button{background-image:radial-gradient(circle closest-side,transparent 79%,#0d2440 81%,#1c426e 90%,#2b5889 93%)}
+@media (hover:hover){#brett.dran #vorn button:hover{filter:brightness(1.13)}}
+#vorn button:focus-visible{outline-offset:-5px;outline-color:#fff}
 </style>
 </head>
 <body>
 
 <header class="topbar">
-  <a class="icon-btn" href="../index.html" title="Zur Übersicht">🏠</a>
-  <h1><span>🔴</span> Vier gewinnt</h1>
+  <a class="icon-btn ic-heim" href="../index.html" title="Zur Spielesammlung"></a>
+  <h1><img src="../bilder/vier-gewinnt.svg" alt="" width="38" height="38"><span>Vier gewinnt</span></h1>
   <div class="actions">
-    <button class="icon-btn" id="btn-undo" title="Zug zurücknehmen">↩️</button>
-    <button class="icon-btn" id="btn-new" title="Neues Spiel">🔄</button>
-    <button class="icon-btn" id="btn-settings" title="Einstellungen">⚙️</button>
-    <button class="icon-btn" id="btn-theme" title="Hell/Dunkel">🌙</button>
-    <button class="icon-btn" id="btn-fs" title="Vollbild">⛶</button>
+    <button class="icon-btn ic-zurueck" id="btn-undo" title="Zug zurücknehmen"></button>
+    <button class="icon-btn ic-neu" id="btn-new" title="Neues Spiel"></button>
+    <button class="icon-btn ic-einst" id="btn-settings" title="Einstellungen"></button>
+    <button class="icon-btn ic-mond" id="btn-theme" title="Hell/Dunkel umschalten"></button>
+    <button class="icon-btn ic-voll" id="btn-fs" title="Vollbild an/aus"></button>
   </div>
 </header>
 
 <main class="page center">
   <div class="hud">
-    <div class="stat" id="st1"><b id="h-s1">0</b><span id="h-n1">Du</span></div>
+    <div class="stat" id="st1"><b id="h-s1">0</b><span><i class="stein rot"></i><span id="h-n1"></span></span></div>
     <div class="stat"><b id="h-draws">0</b><span>Remis</span></div>
-    <div class="stat" id="st2"><b id="h-s2">0</b><span id="h-n2">Computer</span></div>
+    <div class="stat" id="st2"><b id="h-s2">0</b><span><i class="stein gelb"></i><span id="h-n2"></span></span></div>
   </div>
-  <div id="status"></div>
-  <div id="board"></div>
+  <div class="status" id="status"></div>
+  <div id="brett"><div id="steine"></div><div id="vorn"></div></div>
   <details class="rules">
-    <summary>📖 Spielregeln</summary>
+    <summary><i class="ic ic-buch"></i>Spielregeln</summary>
     <p>Rot und Gelb werfen abwechselnd einen Stein in eine der sieben Spalten –
     er fällt bis ganz nach unten. Wer zuerst <b>vier eigene Steine in einer Reihe</b>
     hat (waagerecht, senkrecht oder diagonal), gewinnt. Ist das Brett voll, endet
@@ -63,302 +71,236 @@
 <div class="overlay" id="ov-settings" data-dismiss>
   <div class="panel">
     <h2>Einstellungen</h2>
-    <div class="field"><label>Modus</label>
-      <div class="seg" id="s-mode">
-        <button data-value="cpu" class="active">Gegen Computer</button>
-        <button data-value="2p">2 Spieler</button>
+    <div class="field"><span class="titel">Modus</span>
+      <div class="seg" data-cfg="mode">
+        <button data-value="cpu">Gegen Computer</button>
+        <button data-value="2p">Zu zweit</button>
       </div>
     </div>
-    <div class="field" id="f-level"><label>Computer-Stärke</label>
-      <div class="seg" id="s-level">
+    <div class="field" data-wenn="mode=cpu"><span class="titel">Computer-Stärke</span>
+      <div class="seg" data-cfg="level">
         <button data-value="2">Leicht</button>
-        <button data-value="4" class="active">Mittel</button>
+        <button data-value="4">Mittel</button>
         <button data-value="6">Schwer</button>
       </div>
     </div>
-    <div class="field" id="f-start"><label>Wer beginnt?</label>
-      <div class="seg" id="s-start">
-        <button data-value="me" class="active">Ich</button>
+    <div class="field" data-wenn="mode=cpu"><span class="titel">Wer beginnt?</span>
+      <div class="seg" data-cfg="start">
+        <button data-value="me">Ich</button>
         <button data-value="cpu">Computer</button>
         <button data-value="alt">Abwechselnd</button>
       </div>
     </div>
     <div class="panel-buttons">
-      <button class="btn" onclick="SG.close('ov-settings')">Schließen</button>
+      <button class="btn" data-zu>Schließen</button>
       <button class="btn primary" id="btn-apply">Neu starten</button>
     </div>
   </div>
 </div>
 
-<div class="overlay" id="ov-result">
+<div class="overlay" id="ov-result" data-dismiss>
   <div class="panel result">
     <div class="big" id="r-title"></div>
     <p id="r-text"></p>
-    <div class="panel-buttons" style="justify-content:center">
-      <button class="btn" onclick="SG.close('ov-result')">Ansehen</button>
-      <button class="btn primary" onclick="SG.close('ov-result');newRound()">Nächste Runde</button>
+    <div class="panel-buttons">
+      <button class="btn" data-zu>Ansehen</button>
+      <button class="btn primary" id="btn-nochmal" data-zu>Nächste Runde</button>
     </div>
   </div>
 </div>
 
 <script>
 "use strict";
-var COLS = 7, ROWS = 6;
-var cfg = SG.load("c4-cfg", {mode:"cpu", level:4, start:"me"});
-var board, current, over, undoStack, roundNo = 0;
-var tally = SG.load("c4-tally", {p1:0, p2:0, draws:0});
-var boardEl = document.getElementById("board");
-
+var COLS = 7, ROWS = 6, FELDER = 42;
 /* Spieler 1 = Rot (Mensch bzw. Spieler 1), Spieler 2 = Gelb (Computer bzw. Spieler 2) */
-function newRound(){
-  board = new Array(COLS * ROWS).fill(0);
-  over = false; undoStack = [];
-  roundNo++;
-  var humanStarts = cfg.start === "me" || (cfg.start === "alt" && roundNo % 2 === 1);
-  current = 1;
-  render(); updateHud();
-  if (cfg.mode === "cpu" && !humanStarts){
-    setStatus("Computer denkt …");
-    setTimeout(cpuMove, 500);
-  } else setStatus(turnText());
-}
+var board, current, over, undoStack, roundNo = 0, reihe = null;
+var tally = SG.load("c4-tally", {p1:0, p2:0, draws:0});
+var steineEl = SG.id("steine"), vornEl = SG.id("vorn"), scheiben = [];
 
-function idx(r, c){ return r * COLS + c; }
+/* Alle 69 Viererreihen – und für jedes Feld die, in denen es liegt */
+var REIHEN = [], REIHEN_VON = [];
+(function(){
+  for (var i = 0; i < FELDER; i++) REIHEN_VON.push([]);
+  for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++)
+    [[0,1],[1,0],[1,1],[-1,1]].forEach(function(d){
+      var er = r + 3 * d[0], ec = c + 3 * d[1];
+      if (er < 0 || er >= ROWS || ec >= COLS) return;
+      var l = [0,1,2,3].map(function(k){ return (r + k * d[0]) * COLS + c + k * d[1]; });
+      REIHEN.push(l);
+      l.forEach(function(i){ REIHEN_VON[i].push(l); });
+    });
+})();
+
+var cfg = SG.einstellungen("c4-cfg", {mode:"cpu", level:4, start:"me"}, function(){
+  tally = {p1:0, p2:0, draws:0}; SG.save("c4-tally", tally);
+  roundNo = 0;
+  newRound();
+});
+
+function gegenCpu(){ return cfg.mode === "cpu"; }
+
+function newRound(){
+  SG.stopp(); SG.close("ov-result");
+  board = new Array(FELDER).fill(0);
+  over = false; undoStack = []; reihe = null;
+  roundNo++;
+  var ichBeginne = !gegenCpu() || cfg.start === "me" || (cfg.start === "alt" && roundNo % 2 === 1);
+  current = ichBeginne ? 1 : 2;
+  zeichne(); weiter(500);
+}
 
 function dropRow(b, c){
-  for (var r = ROWS - 1; r >= 0; r--) if (!b[idx(r, c)]) return r;
+  for (var i = (ROWS - 1) * COLS + c; i >= 0; i -= COLS) if (!b[i]) return i;
   return -1;
 }
-
-function winCells(b, p){
-  var dirs = [[0,1],[1,0],[1,1],[1,-1]];
-  for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++){
-    if (b[idx(r,c)] !== p) continue;
-    for (var d = 0; d < 4; d++){
-      var dr = dirs[d][0], dc = dirs[d][1], cells = [idx(r,c)], ok = true;
-      for (var k = 1; k < 4; k++){
-        var nr = r + dr * k, nc = c + dc * k;
-        if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS || b[idx(nr,nc)] !== p){ ok = false; break; }
-        cells.push(idx(nr,nc));
-      }
-      if (ok) return cells;
-    }
+/* Hat der Stein auf Feld i eine Viererreihe vollendet? */
+function gewinnReihe(b, i){
+  var p = b[i], l = REIHEN_VON[i];
+  for (var k = 0; k < l.length; k++){
+    var q = l[k];
+    if (b[q[0]] === p && b[q[1]] === p && b[q[2]] === p && b[q[3]] === p) return q;
   }
   return null;
 }
-function isFull(b){ for (var c = 0; c < COLS; c++) if (dropRow(b, c) >= 0) return false; return true; }
+
+function weiter(ms){
+  merke();
+  if (gegenCpu() && current === 2){
+    SG.status("Computer überlegt …", "gelb");
+    SG.spaeter(cpuMove, ms);
+  } else SG.status(SG.amZug(names()[current - 1]), current === 1 ? "rot" : "gelb");
+}
 
 function play(c){
   if (over) return;
-  var r = dropRow(board, c);
-  if (r < 0) return;
-  undoStack.push(idx(r, c));
-  board[idx(r, c)] = current;
-  render();
-  var w = winCells(board, current);
-  if (w){ return finish(current, w); }
-  if (isFull(board)){ return finish(0, null); }
-  current = 3 - current;
-  updateHud();
-  if (cfg.mode === "cpu" && current === 2){
-    setStatus("Computer denkt …");
-    setTimeout(cpuMove, 350);
-  } else setStatus(turnText());
-}
-
-function onColumn(c){
-  if (cfg.mode === "cpu" && current === 2) return;
-  play(c);
+  var i = dropRow(board, c);
+  if (i < 0) return;
+  undoStack.push(i);
+  board[i] = current;
+  reihe = gewinnReihe(board, i);
+  if (reihe) over = current;
+  else if (undoStack.length === FELDER) over = 3;
+  else current = 3 - current;
+  zeichne(i);
+  if (over) finish(); else weiter(550);
 }
 
 function undo(){
   if (over || !undoStack.length) return;
-  var steps = (cfg.mode === "cpu" && undoStack.length >= 2) ? 2 : 1;
-  for (var i = 0; i < steps; i++){
-    var last = undoStack.pop();
-    if (last !== undefined){ board[last] = 0; current = 3 - current; }
-  }
-  if (cfg.mode === "cpu") current = 1;
-  render(); updateHud(); setStatus(turnText());
+  /* Gegen den Computer immer bis zum eigenen letzten Zug zurück */
+  var eigene = undoStack.some(function(i){ return board[i] === 1; });
+  if (gegenCpu() && !eigene) return;
+  SG.stopp();
+  var i;
+  do { i = undoStack.pop(); current = board[i]; board[i] = 0; } while (gegenCpu() && current !== 1);
+  zeichne(); weiter(0);
 }
 
-/* ---- KI: Minimax mit Alpha-Beta ---- */
+/* ---- Computer: Minimax mit Alpha-Beta ---- */
 var ORDER = [3, 2, 4, 1, 5, 0, 6];
+/* Wert einer Viererreihe nach Anzahl eigener/fremder Steine */
+var EIGEN = [0, 0, 6, 40], FREMD = [0, 0, -6, -50];
 
-function evalWindow(a, b, c, d, me){
-  var vals = [a, b, c, d], my = 0, op = 0;
-  for (var i = 0; i < 4; i++){
-    if (vals[i] === me) my++;
-    else if (vals[i] !== 0) op++;
-  }
-  if (my && op) return 0;
-  if (my === 4) return 10000;
-  if (my === 3) return 40;
-  if (my === 2) return 6;
-  if (op === 4) return -10000;
-  if (op === 3) return -50;
-  if (op === 2) return -6;
-  return 0;
-}
 function evaluate(b, me){
-  var s = 0, r, c;
-  for (r = 0; r < ROWS; r++) if (b[idx(r,3)] === me) s += 5; else if (b[idx(r,3)] === 3 - me) s -= 5;
-  for (r = 0; r < ROWS; r++) for (c = 0; c < COLS - 3; c++)
-    s += evalWindow(b[idx(r,c)], b[idx(r,c+1)], b[idx(r,c+2)], b[idx(r,c+3)], me);
-  for (c = 0; c < COLS; c++) for (r = 0; r < ROWS - 3; r++)
-    s += evalWindow(b[idx(r,c)], b[idx(r+1,c)], b[idx(r+2,c)], b[idx(r+3,c)], me);
-  for (r = 0; r < ROWS - 3; r++) for (c = 0; c < COLS - 3; c++)
-    s += evalWindow(b[idx(r,c)], b[idx(r+1,c+1)], b[idx(r+2,c+2)], b[idx(r+3,c+3)], me);
-  for (r = 3; r < ROWS; r++) for (c = 0; c < COLS - 3; c++)
-    s += evalWindow(b[idx(r,c)], b[idx(r-1,c+1)], b[idx(r-2,c+2)], b[idx(r-3,c+3)], me);
+  var s = 0, k, z = 3 - me;
+  for (k = 3; k < FELDER; k += COLS) if (b[k] === me) s += 5; else if (b[k] === z) s -= 5;
+  for (k = 0; k < REIHEN.length; k++){
+    var q = REIHEN[k], my = 0, op = 0;
+    for (var j = 0; j < 4; j++){ var v = b[q[j]]; if (v === me) my++; else if (v) op++; }
+    if (!op) s += EIGEN[my]; else if (!my) s += FREMD[op];
+  }
   return s;
 }
-
-function minimax(b, depth, alpha, beta, maxing, me){
-  var lastWin1 = winCells(b, me), lastWin2 = winCells(b, 3 - me);
-  if (lastWin1) return 1000000 + depth;
-  if (lastWin2) return -1000000 - depth;
-  if (depth === 0 || isFull(b)) return evaluate(b, me);
-  var i, c, r, val;
-  if (maxing){
-    val = -Infinity;
-    for (i = 0; i < ORDER.length; i++){
-      c = ORDER[i]; r = dropRow(b, c);
-      if (r < 0) continue;
-      b[idx(r,c)] = me;
-      val = Math.max(val, minimax(b, depth - 1, alpha, beta, false, me));
-      b[idx(r,c)] = 0;
-      alpha = Math.max(alpha, val);
-      if (alpha >= beta) break;
-    }
-    return val;
-  } else {
-    val = Infinity;
-    for (i = 0; i < ORDER.length; i++){
-      c = ORDER[i]; r = dropRow(b, c);
-      if (r < 0) continue;
-      b[idx(r,c)] = 3 - me;
-      val = Math.min(val, minimax(b, depth - 1, alpha, beta, true, me));
-      b[idx(r,c)] = 0;
-      beta = Math.min(beta, val);
-      if (alpha >= beta) break;
-    }
-    return val;
+/* Bewertung aus Sicht von me; p ist am Zug, zuvor zog 3-p */
+function suche(b, depth, alpha, beta, p, me){
+  if (depth === 0) return evaluate(b, me);
+  var max = p === me, val = max ? -Infinity : Infinity, zug = false;
+  for (var k = 0; k < 7; k++){
+    var i = dropRow(b, ORDER[k]);
+    if (i < 0) continue;
+    zug = true;
+    b[i] = p;
+    var v = gewinnReihe(b, i) ? (max ? 1000000 + depth : -1000000 - depth) : suche(b, depth - 1, alpha, beta, 3 - p, me);
+    b[i] = 0;
+    if (max){ if (v > val) val = v; if (v > alpha) alpha = v; }
+    else { if (v < val) val = v; if (v < beta) beta = v; }
+    if (alpha >= beta) break;
   }
+  return zug ? val : evaluate(b, me);
 }
-
-function cpuMove(){
-  if (over) return;
-  var me = 2, depth = +cfg.level;
-  var best = -Infinity, bestCols = [];
-  for (var i = 0; i < ORDER.length; i++){
-    var c = ORDER[i], r = dropRow(board, c);
-    if (r < 0) continue;
-    board[idx(r,c)] = me;
-    var val = minimax(board, depth - 1, -Infinity, Infinity, false, me);
-    board[idx(r,c)] = 0;
-    if (val > best){ best = val; bestCols = [c]; }
-    else if (val === best) bestCols.push(c);
-  }
+function cpuZug(b, level){
+  var frei = ORDER.filter(function(c){ return dropRow(b, c) >= 0; });
   /* Leicht: manchmal absichtlich nicht der beste Zug */
-  if (+cfg.level <= 2 && Math.random() < 0.25){
-    var all = ORDER.filter(function(c){ return dropRow(board, c) >= 0; });
-    play(all[Math.floor(Math.random() * all.length)]);
-    return;
-  }
-  play(bestCols[Math.floor(Math.random() * bestCols.length)]);
+  if (level <= 2 && Math.random() < 0.25) return SG.zufall(frei);
+  var tiefe = level >= 6 ? 8 : level;
+  return SG.beste(frei, function(c, alpha){
+    var i = dropRow(b, c);
+    b[i] = 2;
+    var v = gewinnReihe(b, i) ? 1000000 + tiefe : suche(b, tiefe - 1, alpha, Infinity, 1, 2);
+    b[i] = 0;
+    return v;
+  });
 }
+function cpuMove(){ if (!over) play(cpuZug(board, +cfg.level)); }
 
 /* ---- Darstellung ---- */
-function render(){
-  if (!boardEl.children.length){
-    boardEl.innerHTML = "";
-    for (var i = 0; i < COLS * ROWS; i++){
-      (function(i){
-        var b = document.createElement("button");
-        b.className = "slot hint";
-        b.addEventListener("click", function(){ onColumn(i % COLS); });
-        boardEl.appendChild(b);
-      })(i);
-    }
+(function(){
+  for (var i = 0; i < FELDER; i++){
+    var d = document.createElement("i");
+    steineEl.appendChild(d); scheiben.push(d);
   }
-  for (var j = 0; j < COLS * ROWS; j++){
-    var el = boardEl.children[j];
-    el.className = "slot hint" + (board[j] === 1 ? " p1" : board[j] === 2 ? " p2" : "");
+  for (var c = 0; c < COLS; c++) (function(c){
+    var b = document.createElement("button");
+    b.setAttribute("aria-label", "Stein in Spalte " + (c + 1));
+    b.addEventListener("click", function(){ if (!(gegenCpu() && current === 2)) play(c); });
+    vornEl.appendChild(b);
+  })(c);
+})();
+
+function zeichne(neu){
+  var letzter = undoStack[undoStack.length - 1];
+  for (var i = 0; i < FELDER; i++)
+    scheiben[i].className = "scheibe" + (board[i] ? " stein " + (board[i] === 1 ? "rot" : "gelb") : "") +
+      (i === letzter && !reihe ? " zuletzt" : "") + (reihe && reihe.indexOf(i) >= 0 ? " reihe" : "");
+  steineEl.classList.toggle("fertig", !!reihe);
+  if (neu !== undefined){
+    var r = Math.floor(neu / COLS), h = steineEl.clientHeight / ROWS;
+    SG.animiere(scheiben[neu], [
+      {transform:"translateY(" + -(r + 1.1) * h + "px)", easing:"cubic-bezier(.45,0,.85,.6)"},
+      {transform:"none", offset:.78, easing:"ease-out"},
+      {transform:"translateY(-" + (h * .035 * (r + 1)) + "px)", offset:.88, easing:"ease-in"},
+      {transform:"none"}], 260 + r * 55, {easing:"linear"});
   }
+  SG.id("brett").classList.toggle("dran", !over && !(gegenCpu() && current === 2));
+  SG.paar(names(), over ? 0 : current);
+  SG.text("h-s1", tally.p1); SG.text("h-s2", tally.p2); SG.text("h-draws", tally.draws);
 }
-function highlight(cells){
-  cells.forEach(function(i){ boardEl.children[i].classList.add("win"); });
-}
-function names(){
-  return cfg.mode === "cpu" ? ["Du", "Computer"] : ["Spieler 1 (Rot)", "Spieler 2 (Gelb)"];
-}
-function turnText(){
-  var nm = names();
-  var name = current === 1 ? nm[0] : nm[1];
-  return '<span class="dot d' + current + '"></span>' + name + (name === "Du" ? " bist am Zug" : " ist am Zug");
-}
-function setStatus(html){ document.getElementById("status").innerHTML = html; }
+function names(){ return gegenCpu() ? ["Du", "Computer"] : ["Spieler 1", "Spieler 2"]; }
 
-function finish(winner, cells){
-  over = true;
-  if (cells) highlight(cells);
-  var nm = names(), title, text;
-  if (winner === 0){ tally.draws++; title = "🤝 Unentschieden"; text = "Das Brett ist voll."; }
-  else {
-    if (winner === 1) tally.p1++; else tally.p2++;
-    if (cfg.mode === "cpu") title = winner === 1 ? "🎉 Du gewinnst!" : "💻 Der Computer gewinnt";
-    else title = "🎉 " + (winner === 1 ? nm[0] : nm[1]) + " gewinnt!";
-    text = "Vier in einer Reihe.";
-  }
-  SG.save("c4-tally", tally);
-  updateHud(); setStatus(title);
-  document.getElementById("r-title").textContent = title;
-  document.getElementById("r-text").textContent = text;
-  setTimeout(function(){ SG.open("ov-result"); }, 800);
+function finish(){
+  var titel = over === 3 ? "Unentschieden" : SG.siegtitel(names()[over - 1]);
+  tally[over === 3 ? "draws" : "p" + over]++;
+  SG.save("c4-tally", tally); SG.vergiss("c4-stand");
+  zeichne(undefined);
+  SG.status(titel, over === 1 ? "rot" : over === 2 ? "gelb" : "");
+  SG.ergebnis(over === 3 ? "remis" : over === 2 && gegenCpu() ? "aus" : "sieg", titel,
+    over === 3 ? "Das Brett ist voll." : "Vier in einer Reihe.", 1300);
 }
 
-function updateHud(){
-  var nm = names();
-  document.getElementById("h-n1").textContent = nm[0];
-  document.getElementById("h-n2").textContent = nm[1];
-  document.getElementById("h-s1").textContent = tally.p1;
-  document.getElementById("h-s2").textContent = tally.p2;
-  document.getElementById("h-draws").textContent = tally.draws;
-  document.getElementById("st1").classList.toggle("turn", !over && current === 1);
-  document.getElementById("st2").classList.toggle("turn", !over && current === 2);
+/* ---- Angefangene Runde merken ---- */
+function merke(){ SG.save("c4-stand", {b:board, c:current, u:undoStack, n:roundNo}); }
+function fortsetzen(){
+  var s = SG.load("c4-stand", null);
+  if (!s || !s.u || !s.u.length || s.b.length !== FELDER) return false;
+  board = s.b; current = s.c; undoStack = s.u; roundNo = s.n; over = false;
+  zeichne(); weiter(700);
+  return true;
 }
 
-/* Einstellungen */
-function syncFields(){
-  var cpu = SG.segVal(document.getElementById("s-mode")) === "cpu";
-  document.getElementById("f-level").style.display = cpu ? "" : "none";
-  document.getElementById("f-start").style.display = cpu ? "" : "none";
-}
-["s-mode","s-level","s-start"].forEach(function(id){ SG.seg(document.getElementById(id), syncFields); });
-document.getElementById("btn-settings").addEventListener("click", function(){
-  SG.segSet(document.getElementById("s-mode"), cfg.mode);
-  SG.segSet(document.getElementById("s-level"), cfg.level);
-  SG.segSet(document.getElementById("s-start"), cfg.start);
-  syncFields();
-  SG.open("ov-settings");
-});
-document.getElementById("btn-apply").addEventListener("click", function(){
-  cfg = {
-    mode: SG.segVal(document.getElementById("s-mode")),
-    level: +SG.segVal(document.getElementById("s-level")),
-    start: SG.segVal(document.getElementById("s-start"))
-  };
-  SG.save("c4-cfg", cfg);
-  tally = {p1:0, p2:0, draws:0}; SG.save("c4-tally", tally);
-  roundNo = 0;
-  SG.close("ov-settings");
-  newRound();
-});
-document.getElementById("btn-new").addEventListener("click", newRound);
-document.getElementById("btn-undo").addEventListener("click", undo);
-
-newRound();
+SG.id("btn-new").addEventListener("click", newRound);
+SG.id("btn-nochmal").addEventListener("click", newRound);
+SG.id("btn-undo").addEventListener("click", undo);
+if (!fortsetzen()) newRound();
 </script>
 </body>
 </html>

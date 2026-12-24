@@ -3,37 +3,44 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fffdf9">
 <title>Wortdreher – Spielesammlung</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔤</text></svg>">
+<link rel="icon" type="image/svg+xml" href="../bilder/wortdreher.svg">
 <link rel="stylesheet" href="../css/common.css">
 <script src="../js/common.js"></script>
 <script src="../js/woerter.js"></script>
 <style>
-.tilerow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;min-height:64px;width:min(94vw,640px)}
-.ltile{
-  width:52px;height:56px;border-radius:10px;font-size:1.5rem;font-weight:800;
-  display:flex;align-items:center;justify-content:center;
-  background:var(--surface);border:1px solid var(--border);padding:0;
+#category{color:var(--muted);min-height:1.5em;font-weight:600}
+.reihe{--z:min(58px,calc((min(92vw,820px) - 30px)/var(--l) - 6px));display:flex;gap:6px;justify-content:center;flex-wrap:nowrap}
+#bank{
+  padding:11px 14px 17px;border-radius:12px;background:url(../bilder/holz.svg),var(--holz);
+  box-shadow:var(--brettschatten),inset 0 1px 0 rgba(255,255,255,.28),inset 0 -7px 0 rgba(40,20,5,.3);
 }
-#answer-row .ltile{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
-#answer-row .ltile.empty{background:var(--surface2);border-style:dashed;color:transparent}
-#answer-row.bad .ltile{border-color:var(--danger);color:var(--danger);background:transparent}
-#pool-row .ltile:disabled{opacity:.25}
-#category{font-weight:700;color:var(--muted);text-align:center;min-height:1.4em}
-#controls{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-#start-box{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
-@media (max-width:600px){ .ltile{width:40px;height:46px;font-size:1.2rem} }
+.ltile{
+  width:var(--z);height:calc(var(--z)*1.14);min-height:36px;flex:none;padding:0;border-radius:15%;
+  font:700 calc(var(--z)*.56)/1 var(--serif);color:#4a3718;background:linear-gradient(160deg,#fffdf4,#ecdfc3);
+  box-shadow:0 2px 0 #b9a47c,0 4px 7px rgba(40,22,5,.3),inset 0 1px 0 #fff;transition:transform .14s,opacity .2s;
+}
+@media (hover:hover){.ltile:not(:disabled):not(.leer):hover{transform:translateY(-3px)}}
+.ltile.leer{background:rgba(40,20,5,.26);box-shadow:inset 0 2px 4px rgba(20,8,0,.45)}
+.ltile.weg{opacity:0;pointer-events:none}
+#bank.gut .ltile{background:linear-gradient(160deg,#eaf7e6,#b9dcb8)}
+#bank.falsch{animation:nein .4s}
+#bank.falsch .ltile{background:linear-gradient(160deg,#fbe7df,#e9b8a9)}
+#bank.gezeigt .ltile{background:linear-gradient(160deg,#fdf3d3,#ecd08a)}
+@keyframes nein{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+#pool{min-height:70px;align-items:center}
 </style>
 </head>
 <body>
 
 <header class="topbar">
-  <a class="icon-btn" href="../index.html" title="Zur Übersicht">🏠</a>
-  <h1><span>🔤</span> Wortdreher</h1>
+  <a class="icon-btn ic-heim" href="../index.html" title="Zur Spielesammlung"></a>
+  <h1><img src="../bilder/wortdreher.svg" alt="" width="38" height="38"><span>Wortdreher</span></h1>
   <div class="actions">
-    <button class="icon-btn" id="btn-settings" title="Einstellungen">⚙️</button>
-    <button class="icon-btn" id="btn-theme" title="Hell/Dunkel">🌙</button>
-    <button class="icon-btn" id="btn-fs" title="Vollbild">⛶</button>
+    <button class="icon-btn ic-einst" id="btn-settings" title="Einstellungen"></button>
+    <button class="icon-btn ic-mond" id="btn-theme" title="Hell/Dunkel umschalten"></button>
+    <button class="icon-btn ic-voll" id="btn-fs" title="Vollbild an/aus"></button>
   </div>
 </header>
 
@@ -43,37 +50,31 @@
     <div class="stat"><b id="h-correct">0</b><span>Gelöst</span></div>
     <div class="stat"><b id="h-hints">0</b><span>Tipps</span></div>
   </div>
-
-  <div id="start-box">
-    <p style="color:var(--muted);max-width:46ch;margin:0">
-      Alle Buchstaben eines Wortes sind durcheinandergeraten.
-      Setze sie durch Antippen wieder in die richtige Reihenfolge –
-      10 Wörter pro Runde.
-    </p>
-    <button class="btn primary" id="btn-start" style="min-width:200px">▶ Runde starten</button>
+  <div id="start-box" class="startbox">
+    <p class="hinweis">Alle Buchstaben eines Wortes sind durcheinandergeraten. Setze sie durch
+    Antippen wieder in die richtige Reihenfolge – zehn Wörter pro Runde.</p>
+    <button class="btn primary" id="btn-start"><i class="ic ic-start"></i>Runde starten</button>
   </div>
-
-  <div id="game-box" style="display:none" class="center">
+  <div id="game-box" class="center" hidden>
     <div id="category"></div>
-    <div class="tilerow" id="answer-row"></div>
-    <div class="tilerow" id="pool-row"></div>
-    <div id="controls">
-      <button class="btn" id="btn-back2">⌫ Zurück</button>
-      <button class="btn" id="btn-shuffle">🔀 Mischen</button>
-      <button class="btn" id="btn-hint">💡 Tipp</button>
-      <button class="btn" id="btn-skip">Überspringen ›</button>
-      <button class="btn primary" id="btn-check" disabled>Prüfen ✓</button>
+    <div class="reihe" id="bank"></div>
+    <div class="reihe" id="pool"></div>
+    <div class="werkzeuge">
+      <button class="btn" id="btn-loesch"><i class="ic ic-loesch"></i>Löschen</button>
+      <button class="btn" id="btn-shuffle"><i class="ic ic-mischen"></i>Mischen</button>
+      <button class="btn" id="btn-hint"><i class="ic ic-tipp"></i>Tipp</button>
+      <button class="btn" id="btn-skip"><i class="ic ic-weiter"></i>Überspringen</button>
     </div>
   </div>
   <details class="rules">
-    <summary>📖 Spielregeln</summary>
+    <summary><i class="ic ic-buch"></i>Spielregeln</summary>
     <p>Alle Buchstaben eines Wortes sind durcheinandergeraten. Tippe sie in der
-    richtigen Reihenfolge an – mit <b>⌫ Zurück</b> nimmst du den letzten Buchstaben
-    weg, ein Klick auf einen gesetzten Buchstaben entfernt genau diesen.
-    Bei falscher Lösung leert sich die Zeile und du kannst es erneut versuchen.</p>
-    <p><b>💡 Tipp</b> setzt den nächsten richtigen Buchstaben automatisch,
-    <b>🔀 Mischen</b> würfelt die Buchstaben neu, <b>Überspringen</b> zeigt kurz die
-    Lösung. Eine Runde hat 10 Wörter – gelöste Wörter und gebrauchte Tipps
+    richtigen Reihenfolge an – mit <b>Löschen</b> nimmst du den letzten Buchstaben
+    weg, ein Klick auf einen gesetzten Buchstaben entfernt genau diesen. Sobald alle
+    gesetzt sind, wird geprüft. Mit der Tastatur kannst du einfach lostippen.</p>
+    <p><b>Tipp</b> setzt den nächsten richtigen Buchstaben automatisch,
+    <b>Mischen</b> würfelt die übrigen Buchstaben neu, <b>Überspringen</b> zeigt kurz die
+    Lösung. Eine Runde hat zehn Wörter – gelöste Wörter und gebrauchte Tipps
     werden gezählt.</p>
   </details>
 </main>
@@ -81,28 +82,26 @@
 <div class="overlay" id="ov-settings" data-dismiss>
   <div class="panel">
     <h2>Einstellungen</h2>
-    <div class="field"><label>Wortlänge</label>
-      <div class="seg" id="s-diff">
-        <button data-value="1">Kurz (4–5)</button>
-        <button data-value="2" class="active">Mittel (6–7)</button>
-        <button data-value="3">Lang (8+)</button>
-      </div>
+    <div class="field"><span class="titel">Wortlänge</span>
+      <div class="seg" data-cfg="diff"><button data-value="1">Kurz (4–5)</button><button data-value="2">Mittel (6–7)</button><button data-value="3">Lang (8+)</button></div>
     </div>
     <div class="field"><label for="c-cat">Kategorie als Tipp anzeigen</label>
-      <input type="checkbox" id="c-cat" checked>
+      <input type="checkbox" id="c-cat" data-cfg="showCat">
     </div>
     <div class="panel-buttons">
+      <button class="btn" data-zu>Schließen</button>
       <button class="btn primary" id="btn-apply">Übernehmen</button>
     </div>
   </div>
 </div>
 
-<div class="overlay" id="ov-result">
+<div class="overlay" id="ov-result" data-dismiss>
   <div class="panel result">
     <div class="big" id="r-title"></div>
     <p id="r-text"></p>
-    <div class="panel-buttons" style="justify-content:center">
-      <button class="btn primary" onclick="SG.close('ov-result');startRound()">Neue Runde</button>
+    <div class="panel-buttons">
+      <button class="btn" data-zu>Ansehen</button>
+      <button class="btn primary" id="btn-nochmal" data-zu>Neue Runde</button>
     </div>
   </div>
 </div>
@@ -110,206 +109,130 @@
 <script>
 "use strict";
 var ROUNDS = 10;
-var cfg = SG.load("wd-cfg", {diff:2, showCat:true});
-var running = false, roundNo = 0, solved = 0, hintsUsed = 0;
-var word = "", category = "", pool = [], answer = [], locked = false;
+var cfg = SG.einstellungen("wd-cfg", {diff:2, showCat:true}, anfang);
+var running = false, roundNo = 0, solved = 0, hints = 0, locked = false;
+var stapel = [], word = "", category = "", pool = [], answer = []; /* answer enthält Buchstaben-Objekte aus pool */
+var bank = SG.id("bank"), poolEl = SG.id("pool");
+/* Alle Wörter nach ihren sortierten Buchstaben: So gilt auch ein anderes Wort aus denselben Buchstaben */
+var ALLE = {};
+function sortiert(w){ return w.split("").sort().join(""); }
+Object.keys(WOERTER).forEach(function(k){ WOERTER[k].forEach(function(w){ var s = sortiert(w); (ALLE[s] = ALLE[s] || []).push(w); }); });
 
-function lenOk(w){
-  if (cfg.diff === 1) return w.length >= 4 && w.length <= 5;
-  if (cfg.diff === 2) return w.length >= 6 && w.length <= 7;
-  return w.length >= 8;
+function anfang(){
+  SG.stopp(); SG.close("ov-result");
+  running = false;
+  SG.id("start-box").hidden = false; SG.id("game-box").hidden = true;
+  hud();
 }
-
-function pickWord(){
-  var all = [];
-  Object.keys(WOERTER).forEach(function(cat){
-    WOERTER[cat].forEach(function(w){
-      if (lenOk(w)) all.push({w:w, cat:cat});
+function startRound(){
+  anfang();
+  running = true; roundNo = 0; solved = 0; hints = 0;
+  /* Zehn verschiedene Wörter ziehen */
+  stapel = [];
+  Object.keys(WOERTER).forEach(function(k){
+    WOERTER[k].forEach(function(w){
+      var l = w.length;
+      if (cfg.diff === 1 ? l >= 4 && l <= 5 : cfg.diff === 2 ? l >= 6 && l <= 7 : l >= 8) stapel.push([w, k]);
     });
   });
-  var pick = all[Math.floor(Math.random() * all.length)];
-  word = pick.w; category = pick.cat;
-}
-
-function scramble(){
-  var letters = word.split("");
-  var tries = 0;
-  do {
-    SG.shuffle(letters);
-    tries++;
-  } while (letters.join("") === word && tries < 20);
-  pool = letters.map(function(ch){ return {ch:ch, used:false}; });
-  answer = [];
-}
-
-function startRound(){
-  running = true; roundNo = 0; solved = 0; hintsUsed = 0;
-  document.getElementById("start-box").style.display = "none";
-  document.getElementById("game-box").style.display = "";
+  stapel = SG.shuffle(stapel).slice(0, ROUNDS);
+  SG.id("start-box").hidden = true; SG.id("game-box").hidden = false;
   nextWord();
 }
-
 function nextWord(){
-  roundNo++;
-  if (roundNo > ROUNDS) return finishRound();
-  locked = false;
-  pickWord();
-  scramble();
+  if (roundNo === ROUNDS) return finishRound();
+  word = stapel[roundNo][0]; category = stapel[roundNo][1];
+  roundNo++; locked = false; answer = [];
+  do pool = SG.shuffle(word.split("")); while (pool.join("") === word);
+  pool = pool.map(function(c){ return {c:c, da:true}; });
+  bank.className = poolEl.className = "reihe";
+  bank.style.setProperty("--l", word.length); poolEl.style.setProperty("--l", word.length);
   render();
+  Array.prototype.forEach.call(poolEl.children, function(t, i){ SG.animiere(t, [{opacity:0, transform:"translateY(12px)"}, {opacity:1, transform:"none"}], 240, {delay:i * 28, fill:"backwards"}); });
 }
-
+function hud(){
+  SG.text("h-round", running ? roundNo + " / " + ROUNDS : "–");
+  SG.text("h-correct", solved);
+  SG.text("h-hints", hints);
+}
 function render(){
-  document.getElementById("category").textContent =
-    cfg.showCat ? "Kategorie: " + category : " ";
-  var ar = document.getElementById("answer-row");
-  ar.classList.remove("bad");
-  ar.innerHTML = "";
-  for (var i = 0; i < word.length; i++){
-    (function(i){
-      var t = document.createElement("button");
-      var filled = i < answer.length;
-      t.className = "ltile" + (filled ? "" : " empty");
-      t.textContent = filled ? pool[answer[i]].ch : "·";
-      t.addEventListener("click", function(){
-        if (locked || i >= answer.length) return;
-        pool[answer[i]].used = false;
-        answer.splice(i, 1);
-        render();
-      });
-      ar.appendChild(t);
-    })(i);
-  }
-  var pr = document.getElementById("pool-row");
-  pr.innerHTML = "";
-  pool.forEach(function(p, idx){
-    var t = document.createElement("button");
-    t.className = "ltile";
-    t.textContent = p.ch;
-    t.disabled = p.used || locked;
-    t.addEventListener("click", function(){
-      if (locked || p.used) return;
-      p.used = true;
-      answer.push(idx);
-      render();
-      if (answer.length === word.length) check();
-    });
-    pr.appendChild(t);
-  });
-  document.getElementById("btn-check").disabled = locked || answer.length !== word.length;
-  document.getElementById("h-round").textContent = running ? Math.min(roundNo, ROUNDS) + " / " + ROUNDS : "–";
-  document.getElementById("h-correct").textContent = solved;
-  document.getElementById("h-hints").textContent = hintsUsed;
+  SG.text("category", cfg.showCat ? "Kategorie: " + category : "");
+  var h = "";
+  for (var i = 0; i < word.length; i++) h += answer[i] ? '<button class="ltile" data-i="' + i + '" title="Zurücklegen">' + answer[i].c + "</button>" : '<span class="ltile leer"></span>';
+  bank.innerHTML = h;
+  poolEl.innerHTML = pool.map(function(p, i){ return '<button class="ltile' + (p.da ? "" : " weg") + '" data-i="' + i + '"' + (p.da ? "" : " disabled") + ">" + p.c + "</button>"; }).join("");
+  ["btn-loesch", "btn-shuffle", "btn-hint", "btn-skip"].forEach(function(b){ SG.id(b).disabled = locked; });
+  if (!answer.length) SG.id("btn-loesch").disabled = true;
+  hud();
 }
-
-function currentGuess(){
-  return answer.map(function(i){ return pool[i].ch; }).join("");
-}
-
-function check(){
-  if (locked || answer.length !== word.length) return;
-  if (currentGuess() === word){
-    locked = true;
-    solved++;
-    render();
-    setTimeout(nextWord, 800);
-  } else {
-    document.getElementById("answer-row").classList.add("bad");
-    setTimeout(function(){
-      /* Falsche Buchstaben zurücklegen */
-      pool.forEach(function(p){ p.used = false; });
-      answer = [];
-      render();
-    }, 900);
-  }
-}
-
-function hint(){
-  if (locked) return;
-  /* Nächsten korrekten Buchstaben automatisch setzen */
-  var pos = 0;
-  while (pos < answer.length && pool[answer[pos]].ch === word[pos]) pos++;
-  /* alles ab der ersten Abweichung zurücklegen */
-  while (answer.length > pos){ pool[answer[answer.length - 1]].used = false; answer.pop(); }
-  var need = word[pos];
-  for (var i = 0; i < pool.length; i++){
-    if (!pool[i].used && pool[i].ch === need){
-      pool[i].used = true;
-      answer.push(i);
-      break;
-    }
-  }
-  hintsUsed++;
+/* Buchstabe aus dem Vorrat aufs Bänkchen legen */
+function setze(i){
+  var p = pool[i], a = poolEl.children[i].getBoundingClientRect();
+  p.da = false; answer.push(p);
   render();
+  var el = bank.children[answer.length - 1], b = el.getBoundingClientRect();
+  SG.bewege(el, a.left - b.left, a.top - b.top, 230);
   if (answer.length === word.length) check();
 }
-
+function nimm(k){ answer.splice(k, 1)[0].da = true; render(); }
+function check(){
+  var w = answer.map(function(p){ return p.c; }).join(""), gut = ALLE[sortiert(word)].indexOf(w) >= 0;
+  locked = true;
+  if (gut) solved++;
+  render();
+  SG.spaeter(function(){ bank.classList.add(gut ? "gut" : "falsch"); }, 220);
+  SG.spaeter(function(){
+    if (gut) return nextWord();
+    pool.forEach(function(p){ p.da = true; });
+    answer = []; locked = false;
+    bank.className = "reihe";
+    render();
+  }, gut ? 1300 : 1200);
+}
+function hint(){
+  if (locked) return;
+  /* Alles ab der ersten Abweichung zurücklegen, dann den nächsten richtigen Buchstaben setzen */
+  var pos = 0;
+  while (answer[pos] && answer[pos].c === word[pos]) pos++;
+  answer.splice(pos).forEach(function(p){ p.da = true; });
+  hints++;
+  render();
+  setze(pool.findIndex(function(p){ return p.da && p.c === word[pos]; }));
+}
 function skip(){
   if (locked) return;
   locked = true;
-  /* Lösung kurz zeigen */
-  answer = [];
-  var used = {};
-  word.split("").forEach(function(ch){
-    for (var i = 0; i < pool.length; i++){
-      if (!used[i] && pool[i].ch === ch){ used[i] = true; answer.push(i); break; }
-    }
-  });
-  pool.forEach(function(p, i){ p.used = !!used[i]; });
+  pool.forEach(function(p){ p.da = false; });
+  answer = word.split("").map(function(c){ return {c:c}; });
+  bank.classList.add("gezeigt");
   render();
-  setTimeout(nextWord, 1400);
+  SG.spaeter(nextWord, 2000);
 }
-
 function finishRound(){
   running = false;
-  var key = "wd-best-" + cfg.diff, best = SG.load(key, null);
-  var isBest = best === null || solved > best;
-  if (isBest) SG.save(key, solved);
-  document.getElementById("r-title").textContent =
-    solved === ROUNDS ? "🏆 Alle Wörter gelöst!" : solved + " von " + ROUNDS + " gelöst";
-  document.getElementById("r-text").textContent =
-    hintsUsed + (hintsUsed === 1 ? " Tipp" : " Tipps") + " gebraucht" +
-    (isBest ? " – neuer Bestwert!" : ".");
-  document.getElementById("start-box").style.display = "";
-  document.getElementById("game-box").style.display = "none";
-  SG.open("ov-result");
+  var neu = solved > 0 && SG.bestwert("wd-best-" + cfg.diff, solved, function(a, b){ return a > b; });
+  var s = solved, t = hints;
+  anfang();
+  SG.ergebnis(s >= 7 || neu ? "sieg" : "aus", s === ROUNDS ? "Alle Wörter gelöst!" : s + " von " + ROUNDS + " gelöst",
+    (t ? t + (t === 1 ? " Tipp" : " Tipps") + " gebraucht" : "Ganz ohne Tipps") + (neu ? " – neuer Bestwert!" : "."), 200);
 }
+function zurueck(){ if (!locked && answer.length) nimm(answer.length - 1); }
 
-document.getElementById("btn-check").addEventListener("click", check);
-document.getElementById("btn-hint").addEventListener("click", hint);
-document.getElementById("btn-skip").addEventListener("click", skip);
-document.getElementById("btn-shuffle").addEventListener("click", function(){
-  if (locked) return;
-  /* Nur die noch freien Buchstaben mischen – Indizes in answer bleiben gültig,
-     weil wir die Objekte an neuen Positionen referenzieren müssten; daher:
-     Antwort zurücksetzen und alles neu mischen */
-  pool.forEach(function(p){ p.used = false; });
-  answer = [];
-  SG.shuffle(pool);
-  render();
+poolEl.addEventListener("click", function(e){ var b = e.target.closest("button"); if (b && !locked && !b.disabled) setze(+b.dataset.i); });
+bank.addEventListener("click", function(e){ var b = e.target.closest("button"); if (b && !locked) nimm(+b.dataset.i); });
+document.addEventListener("keydown", function(e){
+  if (!running || locked || SG.offen() || e.ctrlKey || e.metaKey) return;
+  if (e.key === "Backspace"){ e.preventDefault(); return zurueck(); }
+  var k = e.key.toUpperCase(), i = pool.findIndex(function(p){ return p.da && p.c === k; });
+  if (i >= 0) setze(i);
 });
-document.getElementById("btn-back2").addEventListener("click", function(){
-  if (locked || !answer.length) return;
-  pool[answer[answer.length - 1]].used = false;
-  answer.pop();
-  render();
-});
-document.getElementById("btn-start").addEventListener("click", startRound);
-
-/* Einstellungen */
-SG.seg(document.getElementById("s-diff"));
-document.getElementById("btn-settings").addEventListener("click", function(){
-  SG.segSet(document.getElementById("s-diff"), cfg.diff);
-  document.getElementById("c-cat").checked = cfg.showCat;
-  SG.open("ov-settings");
-});
-document.getElementById("btn-apply").addEventListener("click", function(){
-  cfg = {diff:+SG.segVal(document.getElementById("s-diff")), showCat:document.getElementById("c-cat").checked};
-  SG.save("wd-cfg", cfg);
-  SG.close("ov-settings");
-  running = false;
-  document.getElementById("start-box").style.display = "";
-  document.getElementById("game-box").style.display = "none";
-});
+SG.id("btn-loesch").addEventListener("click", zurueck);
+SG.id("btn-hint").addEventListener("click", hint);
+SG.id("btn-skip").addEventListener("click", skip);
+SG.id("btn-shuffle").addEventListener("click", function(){ if (!locked){ SG.shuffle(pool); render(); } });
+SG.id("btn-start").addEventListener("click", startRound);
+SG.id("btn-nochmal").addEventListener("click", startRound);
+anfang();
 </script>
 </body>
 </html>

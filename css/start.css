@@ -1,0 +1,79 @@
+/* Startseite der Spielesammlung */
+.gruss{margin:14px 0 22px}
+.gruss h2{font-size:clamp(1.9rem,5vw,2.7rem);margin:0;letter-spacing:-.01em}
+.gruss p{margin:4px 0 0;color:var(--muted);font-size:1.08rem}
+
+.titel{font-size:1.32rem;margin:0 0 12px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.titel small{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-weight:400;font-size:.95rem;color:var(--muted)}
+section{margin:0 0 30px;scroll-margin-top:134px}
+#zuletzt{margin-bottom:8px}
+
+/* Karten der Tagesrätsel */
+.tageskarten{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.tag{
+  display:flex;align-items:center;gap:13px;padding:13px;border-radius:var(--radius);
+  background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow);
+  color:inherit;text-decoration:none;transition:border-color .2s,box-shadow .2s;
+}
+.tag img{width:58px;height:58px;flex:none;border-radius:13px}
+.tag b{display:block;font-family:var(--serif);font-size:1.12rem;line-height:1.25}
+.tag span{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:.93rem;line-height:1.3;margin-top:3px}
+.tag.offen span{color:var(--gold);font-weight:600}
+.tag.fertig span{color:var(--good);font-weight:600}
+.tag .ic{width:1.1em;height:1.1em}
+
+/* Zuletzt gespielt */
+.reihe{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;margin:-2px;scrollbar-width:thin}
+.klein{
+  flex:0 0 112px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 6px;border-radius:14px;
+  color:inherit;text-decoration:none;text-align:center;font-weight:600;font-size:.95rem;line-height:1.2;
+}
+.klein img{width:72px;height:72px;border-radius:16px;filter:drop-shadow(0 3px 6px rgba(40,30,10,.2))}
+
+/* Sprungleiste */
+.sprung{
+  position:sticky;top:62px;z-index:10;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;
+  margin:0 -16px 22px;padding:10px 16px;background:var(--bg);border-bottom:1px solid var(--border);
+}
+.sprung::-webkit-scrollbar{display:none}
+.sprung a{
+  flex:none;display:flex;align-items:center;min-height:44px;padding:0 17px;border-radius:22px;
+  background:var(--surface);border:1px solid var(--border);color:var(--text);
+  text-decoration:none;font-weight:600;font-size:.98rem;transition:background-color .2s,border-color .2s,color .2s;
+}
+.sprung a.hier{background:var(--accent);border-color:var(--accent);color:var(--auf-accent)}
+
+/* Spielkarten */
+.karten{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px}
+.spiel{
+  display:flex;align-items:center;gap:16px;padding:14px;border-radius:var(--radius);min-width:0;
+  background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow);
+  color:inherit;text-decoration:none;transition:border-color .2s,box-shadow .2s;
+}
+.spiel img{width:84px;height:84px;flex:none;border-radius:19px;transition:transform .3s var(--sanft)}
+.spiel h3{margin:0 0 3px;font-size:1.26rem}
+.spiel p{margin:0;color:var(--muted);font-size:.99rem;line-height:1.4}
+@media (hover:hover){
+  .spiel:hover,.tag:hover{border-color:var(--accent);box-shadow:var(--shadow-hoch)}
+  .spiel:hover img{transform:scale(1.045)}
+  .klein:hover{background:var(--surface2)}
+  .sprung a:not(.hier):hover{border-color:var(--accent);color:var(--accent)}
+}
+.fuss{color:var(--muted);text-align:center;margin:10px 0 0;font-size:.95rem}
+
+@media (max-width:980px){.tageskarten{grid-template-columns:1fr 1fr}}
+@media (max-width:600px){
+  .gruss{margin:8px 4px 18px}
+  .tageskarten{gap:9px}
+  .tag{flex-direction:column;text-align:center;gap:8px;padding:12px 8px}
+  .tag span{justify-content:center}
+  .sprung{top:57px;margin:0 -10px 18px;padding:8px 10px}
+  .karten{grid-template-columns:1fr;gap:9px}
+  .spiel{padding:10px 12px;gap:14px}
+  .spiel img{width:66px;height:66px;border-radius:15px}
+  .spiel h3{font-size:1.16rem;margin:0 0 1px}
+  .spiel p{font-size:.95rem;line-height:1.35}
+  .klein{flex-basis:92px;padding:6px 2px}
+  .klein img{width:64px;height:64px}
+  section{margin-bottom:24px;scroll-margin-top:128px}
+}

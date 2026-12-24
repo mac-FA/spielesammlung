@@ -3,50 +3,46 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fffdf9">
 <title>Galgenraten – Spielesammlung</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪢</text></svg>">
+<link rel="icon" type="image/svg+xml" href="../bilder/galgenraten.svg">
 <link rel="stylesheet" href="../css/common.css">
 <script src="../js/common.js"></script>
 <script src="../js/woerter.js"></script>
 <style>
-#gallows{width:min(60vw, 230px);margin:0 auto;display:block}
-#gallows line, #gallows circle, #gallows path{
-  stroke:var(--text);stroke-width:5;stroke-linecap:round;fill:none;
+#tafel{
+  width:min(94vw,620px);padding:12px 16px 18px;border-radius:14px;color:#f4f1e6;text-align:center;
+  background:radial-gradient(120% 100% at 30% 0,#3f5f55,#2a453d);border:10px solid #8a5f38;box-shadow:var(--brettschatten),inset 0 2px 9px rgba(0,0,0,.45);
 }
-#word{
-  display:flex;gap:8px;flex-wrap:wrap;justify-content:center;
+#gallows{display:block;width:min(52vw,220px,27vh);margin:0 auto;fill:none;stroke:#f2efe2;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round;opacity:.93}
+#gallows .neu{stroke-dasharray:100;animation:kreide .5s ease-out both}
+@keyframes kreide{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+#category{color:#cfdcd2;min-height:1.5em;margin:4px 0 10px}
+#word{display:flex;justify-content:center;gap:clamp(3px,1vw,9px)}
+.slot{
+  flex:0 1 42px;min-width:0;height:1.45em;border-bottom:3px solid rgba(255,255,255,.7);
+  font:700 clamp(1.05rem,min(6.4vw,calc(74vw/var(--l))),2.1rem)/1.4 var(--serif);
 }
-#word .slot{
-  width:40px;height:52px;border-bottom:4px solid var(--muted);
-  display:flex;align-items:center;justify-content:center;
-  font-size:1.9rem;font-weight:800;
-}
-#word .slot.revealed{color:var(--danger);border-bottom-color:var(--danger)}
-#letters{
-  display:flex;flex-wrap:wrap;gap:8px;justify-content:center;
-  width:min(94vw, 620px);
-}
-#letters .btn{min-width:48px;min-height:48px;padding:6px;font-size:1.15rem}
-#letters .btn.good{background:var(--accent);color:#fff;border-color:var(--accent)}
-[data-theme="dark"] #letters .btn.good{color:#10201c}
-#letters .btn.wrong{background:var(--surface);color:var(--muted);text-decoration:line-through}
-#category{font-weight:700;color:var(--muted);text-align:center}
-@media (max-width:600px){
-  #word .slot{width:30px;height:42px;font-size:1.5rem}
-  #letters .btn{min-width:42px;min-height:44px}
-}
+.slot.revealed{color:#ffb3a5}
+.slot span{display:block;animation:einblenden .35s}
+#letters{display:grid;grid-template-columns:repeat(10,1fr);gap:8px;width:min(94vw,620px)}
+#letters .btn{padding:0;min-width:0;min-height:50px;font-size:1.16rem}
+#letters .btn:disabled{opacity:1;box-shadow:none}
+#letters .good{background:var(--accent);color:var(--auf-accent);border-color:var(--accent)}
+#letters .wrong{background:transparent;color:var(--muted);opacity:.45!important;text-decoration:line-through}
+@media (max-width:600px){#letters{grid-template-columns:repeat(8,1fr);gap:5px}#letters .btn{min-height:46px}#tafel{border-width:7px;padding:8px 8px 14px}}
 </style>
 </head>
 <body>
 
 <header class="topbar">
-  <a class="icon-btn" href="../index.html" title="Zur Übersicht">🏠</a>
-  <h1><span>🪢</span> Galgenraten</h1>
+  <a class="icon-btn ic-heim" href="../index.html" title="Zur Spielesammlung"></a>
+  <h1><img src="../bilder/galgenraten.svg" alt="" width="38" height="38"><span>Galgenraten</span></h1>
   <div class="actions">
-    <button class="icon-btn" id="btn-new" title="Neues Wort">🔄</button>
-    <button class="icon-btn" id="btn-settings" title="Einstellungen">⚙️</button>
-    <button class="icon-btn" id="btn-theme" title="Hell/Dunkel">🌙</button>
-    <button class="icon-btn" id="btn-fs" title="Vollbild">⛶</button>
+    <button class="icon-btn ic-neu" id="btn-new" title="Neues Wort"></button>
+    <button class="icon-btn ic-einst" id="btn-settings" title="Einstellungen"></button>
+    <button class="icon-btn ic-mond" id="btn-theme" title="Hell/Dunkel umschalten"></button>
+    <button class="icon-btn ic-voll" id="btn-fs" title="Vollbild an/aus"></button>
   </div>
 </header>
 
@@ -56,15 +52,17 @@
     <div class="stat"><b id="h-streak">0</b><span>Siege in Folge</span></div>
     <div class="stat"><b id="h-total">0</b><span>Wörter gelöst</span></div>
   </div>
-  <svg id="gallows" viewBox="0 0 200 220" aria-hidden="true"></svg>
-  <div id="category"></div>
-  <div id="word"></div>
+  <div id="tafel">
+    <svg id="gallows" viewBox="0 0 200 190" aria-hidden="true"></svg>
+    <div id="category"></div>
+    <div id="word"></div>
+  </div>
   <div id="letters"></div>
   <details class="rules">
-    <summary>📖 Spielregeln</summary>
+    <summary><i class="ic ic-buch"></i>Spielregeln</summary>
     <p>Errate das versteckte Wort Buchstabe für Buchstabe – per Klick auf das Alphabet
     oder über die Tastatur (auch Ä, Ö, Ü). Richtige Buchstaben erscheinen im Wort,
-    jeder falsche lässt den Galgen ein Stück weiterwachsen.</p>
+    jeder falsche lässt die Zeichnung ein Stück weiterwachsen.</p>
     <p>Ist die Zeichnung vollständig, ist die Runde verloren und das Wort wird
     aufgedeckt. In den Einstellungen kannst du die Kategorie, die erlaubte
     Fehlerzahl und den Kategorie-Tipp anpassen. Siege in Folge werden gezählt!</p>
@@ -74,175 +72,110 @@
 <div class="overlay" id="ov-settings" data-dismiss>
   <div class="panel">
     <h2>Einstellungen</h2>
-    <div class="field"><label>Kategorie</label>
-      <div class="seg" id="s-cat" style="max-width:340px">
-        <button data-value="alle" class="active">Alle</button>
-      </div>
+    <div class="field"><span class="titel">Kategorie</span>
+      <div class="seg" data-cfg="cat" id="s-cat"><button data-value="alle">Alle</button></div>
     </div>
-    <div class="field"><label>Erlaubte Fehler</label>
-      <div class="seg" id="s-err">
-        <button data-value="6">6</button>
-        <button data-value="8" class="active">8</button>
-        <button data-value="10">10</button>
-      </div>
+    <div class="field"><span class="titel">Erlaubte Fehler</span>
+      <div class="seg" data-cfg="maxErr"><button data-value="6">6</button><button data-value="8">8</button><button data-value="10">10</button></div>
     </div>
     <div class="field"><label for="c-cat">Kategorie als Tipp anzeigen</label>
-      <input type="checkbox" id="c-cat" checked>
+      <input type="checkbox" id="c-cat" data-cfg="showCat">
     </div>
     <div class="panel-buttons">
-      <button class="btn" onclick="SG.close('ov-settings')">Schließen</button>
+      <button class="btn" data-zu>Schließen</button>
       <button class="btn primary" id="btn-apply">Neues Wort</button>
     </div>
   </div>
 </div>
 
-<div class="overlay" id="ov-result">
+<div class="overlay" id="ov-result" data-dismiss>
   <div class="panel result">
     <div class="big" id="r-title"></div>
     <p id="r-text"></p>
-    <div class="panel-buttons" style="justify-content:center">
-      <button class="btn primary" onclick="SG.close('ov-result');newGame()">Nächstes Wort</button>
+    <div class="panel-buttons">
+      <button class="btn" data-zu>Ansehen</button>
+      <button class="btn primary" id="btn-nochmal" data-zu>Nächstes Wort</button>
     </div>
   </div>
 </div>
 
 <script>
 "use strict";
-var cfg = SG.load("gr-cfg", {cat:"alle", maxErr:8, showCat:true});
-var word = "", category = "", guessed = {}, errors = 0, over = false;
+Object.keys(WOERTER).forEach(function(k){
+  var b = document.createElement("button");
+  b.dataset.value = b.textContent = k;
+  SG.id("s-cat").appendChild(b);
+});
+var cfg = SG.einstellungen("gr-cfg", {cat:"alle", maxErr:8, showCat:true}, newGame);
+var word = "", category = "", guessed = {}, errors = 0, over = false, gezeichnet = 0;
 var streak = SG.load("gr-streak", 0), total = SG.load("gr-total", 0);
-var ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ".split("");
+var ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ";
 
-/* Galgen-Teile: bei maxErr Fehlern ist die Zeichnung komplett */
-var PARTS = [
-  '<line x1="20" y1="210" x2="120" y2="210"/>',              /* Boden */
-  '<line x1="50" y1="210" x2="50" y2="20"/>',                /* Mast */
-  '<line x1="50" y1="20" x2="140" y2="20"/>',                /* Balken */
-  '<line x1="50" y1="50" x2="80" y2="20"/>',                 /* Strebe */
-  '<line x1="140" y1="20" x2="140" y2="45"/>',               /* Seil */
-  '<circle cx="140" cy="62" r="17"/>',                       /* Kopf */
-  '<line x1="140" y1="79" x2="140" y2="130"/>',              /* Körper */
-  '<line x1="140" y1="92" x2="115" y2="115"/>',              /* Arm links */
-  '<line x1="140" y1="92" x2="165" y2="115"/>',              /* Arm rechts */
-  '<line x1="140" y1="130" x2="118" y2="165"/>',             /* Bein links */
-  '<line x1="140" y1="130" x2="162" y2="165"/>'              /* Bein rechts */
-];
+/* Kreidestriche: bei maxErr Fehlern ist die Zeichnung komplett */
+var TEILE = ["M18 178h112", "M46 178V14", "M46 14h92", "M46 46l30-32", "M138 14v22", "M138 36a16 16 0 1 0 .1 0", "M138 68v46", "M138 80l-24 20", "M138 80l24 20", "M138 114l-20 32", "M138 114l20 32"];
 
 function pickWord(){
-  var cats = cfg.cat === "alle" ? Object.keys(WOERTER) : [cfg.cat];
-  category = cats[Math.floor(Math.random() * cats.length)];
-  var list = WOERTER[category];
-  return list[Math.floor(Math.random() * list.length)];
+  if (!WOERTER[cfg.cat]) cfg.cat = "alle";
+  /* Die zuletzt gespielten Wörter nicht gleich wieder nehmen */
+  var alt = SG.load("gr-zuletzt", []), frei = [];
+  (cfg.cat === "alle" ? Object.keys(WOERTER) : [cfg.cat]).forEach(function(k){
+    WOERTER[k].forEach(function(w){ if (alt.indexOf(w) < 0) frei.push([w, k]); });
+  });
+  var p = SG.zufall(frei);
+  word = p[0]; category = p[1];
+  alt.push(word);
+  SG.save("gr-zuletzt", alt.slice(-40));
 }
-
 function newGame(){
-  word = pickWord();
-  guessed = {}; errors = 0; over = false;
+  SG.stopp(); SG.close("ov-result");
+  pickWord();
+  guessed = {}; errors = 0; over = false; gezeichnet = 0;
+  SG.id("gallows").innerHTML = "";
+  SG.id("word").style.setProperty("--l", word.length);
+  SG.id("word").innerHTML = '<div class="slot"></div>'.repeat(word.length);
   render();
 }
-
 function guess(ch){
   if (over || guessed[ch]) return;
   guessed[ch] = true;
-  if (word.indexOf(ch) < 0){
-    errors++;
-    if (errors >= cfg.maxErr){
-      over = true;
-      streak = 0; SG.save("gr-streak", streak);
-      render();
-      document.getElementById("r-title").textContent = "😔 Verloren";
-      document.getElementById("r-text").textContent = "Das gesuchte Wort war: " + word;
-      setTimeout(function(){ SG.open("ov-result"); }, 600);
-      return;
-    }
-  } else if (word.split("").every(function(c){ return guessed[c]; })){
-    over = true;
-    streak++; total++;
+  if (word.indexOf(ch) < 0) errors++;
+  var sieg = word.split("").every(function(c){ return guessed[c]; });
+  over = sieg || errors >= cfg.maxErr;
+  if (over){
+    streak = sieg ? streak + 1 : 0;
+    if (sieg) total++;
     SG.save("gr-streak", streak); SG.save("gr-total", total);
-    render();
-    document.getElementById("r-title").textContent = "🎉 Richtig!";
-    document.getElementById("r-text").textContent =
-      word + " – mit " + errors + (errors === 1 ? " Fehler" : " Fehlern") + " erraten.";
-    setTimeout(function(){ SG.open("ov-result"); }, 600);
-    return;
+    if (sieg) SG.ergebnis("sieg", "Richtig!", word + " – mit " + errors + (errors === 1 ? " Fehler" : " Fehlern") + " erraten.", 1000);
+    else SG.ergebnis("aus", "Schade!", "Das gesuchte Wort war: " + word, 1600);
   }
   render();
 }
-
 function render(){
-  /* Galgen: Teile proportional zu Fehlern */
-  var visible = Math.ceil(errors / cfg.maxErr * PARTS.length);
-  document.getElementById("gallows").innerHTML = PARTS.slice(0, visible).join("");
-  /* Wort */
-  var w = document.getElementById("word");
-  w.innerHTML = "";
-  word.split("").forEach(function(c){
-    var s = document.createElement("div");
-    var show = guessed[c] || over;
+  for (var soll = Math.ceil(errors / cfg.maxErr * TEILE.length); gezeichnet < soll; gezeichnet++)
+    SG.id("gallows").insertAdjacentHTML("beforeend", '<path class="neu" pathLength="100" d="' + TEILE[gezeichnet] + '"/>');
+  word.split("").forEach(function(c, i){
+    var s = SG.id("word").children[i];
+    if ((guessed[c] || over) && !s.firstChild) s.innerHTML = "<span>" + c + "</span>";
     s.className = "slot" + (over && !guessed[c] ? " revealed" : "");
-    s.textContent = show ? c : "";
-    w.appendChild(s);
   });
-  /* Buchstaben */
-  var lt = document.getElementById("letters");
-  if (!lt.children.length){
-    ALPHABET.forEach(function(ch){
-      var b = document.createElement("button");
-      b.className = "btn";
-      b.textContent = ch;
-      b.dataset.ch = ch;
-      b.addEventListener("click", function(){ guess(ch); });
-      lt.appendChild(b);
-    });
-  }
-  Array.prototype.forEach.call(lt.children, function(b){
-    var ch = b.dataset.ch;
-    b.disabled = over || !!guessed[ch];
-    b.classList.toggle("good", !!guessed[ch] && word.indexOf(ch) >= 0);
-    b.classList.toggle("wrong", !!guessed[ch] && word.indexOf(ch) < 0);
+  Array.prototype.forEach.call(SG.id("letters").children, function(b){
+    var g = guessed[b.textContent], da = word.indexOf(b.textContent) >= 0;
+    b.disabled = over || !!g;
+    b.className = "btn" + (g ? da ? " good" : " wrong" : "");
   });
-  document.getElementById("category").textContent = cfg.showCat ? "Kategorie: " + category : " ";
-  document.getElementById("h-err").textContent = errors + " / " + cfg.maxErr;
-  document.getElementById("h-streak").textContent = streak;
-  document.getElementById("h-total").textContent = total;
+  SG.text("category", cfg.showCat ? "Kategorie: " + category : "");
+  SG.text("h-err", errors + " / " + cfg.maxErr);
+  SG.text("h-streak", streak);
+  SG.text("h-total", total);
 }
-
+SG.id("letters").innerHTML = ALPHABET.split("").map(function(c){ return '<button class="btn">' + c + "</button>"; }).join("");
+SG.id("letters").addEventListener("click", function(e){ var b = e.target.closest("button"); if (b) guess(b.textContent); });
 document.addEventListener("keydown", function(e){
-  if (document.querySelector(".overlay.open")) return;
   var k = e.key.toUpperCase();
-  if (ALPHABET.indexOf(k) >= 0) guess(k);
+  if (!SG.offen() && !e.ctrlKey && !e.metaKey && k.length === 1 && ALPHABET.indexOf(k) >= 0) guess(k);
 });
-
-/* Kategorie-Buttons dynamisch aus der Wortliste */
-(function(){
-  var seg = document.getElementById("s-cat");
-  Object.keys(WOERTER).forEach(function(cat){
-    var b = document.createElement("button");
-    b.dataset.value = cat;
-    b.textContent = cat;
-    seg.appendChild(b);
-  });
-  SG.seg(seg);
-})();
-SG.seg(document.getElementById("s-err"));
-document.getElementById("btn-settings").addEventListener("click", function(){
-  SG.segSet(document.getElementById("s-cat"), cfg.cat);
-  SG.segSet(document.getElementById("s-err"), cfg.maxErr);
-  document.getElementById("c-cat").checked = cfg.showCat;
-  SG.open("ov-settings");
-});
-document.getElementById("btn-apply").addEventListener("click", function(){
-  cfg = {
-    cat: SG.segVal(document.getElementById("s-cat")),
-    maxErr: +SG.segVal(document.getElementById("s-err")),
-    showCat: document.getElementById("c-cat").checked
-  };
-  SG.save("gr-cfg", cfg);
-  SG.close("ov-settings");
-  newGame();
-});
-document.getElementById("btn-new").addEventListener("click", newGame);
-
+SG.id("btn-new").addEventListener("click", newGame);
+SG.id("btn-nochmal").addEventListener("click", newGame);
 newGame();
 </script>
 </body>
